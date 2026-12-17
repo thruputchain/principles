@@ -87,7 +87,8 @@ passes:
           production constant, and a loop bound that repeats the length of what the loop walks.
         example: >-
           thruputchain/hogd#5182: `for (int32_t i = 0; i < 2; ++i)` over `addrs`, a two-element
-          array; the loop now walks the array.
+          array; the loop now walks the array. thruputchain/hogd#4718: built_contracts/build_risc.sh
+          repeated the 0.42.0 that scripts/fetch.sh sets as THRUPUT_CLI_VERSION.
       - id: configurable-limits
         rule: A hardcoded limit that should be a configurable parameter is made one.
       - id: calibrated-gas
@@ -161,6 +162,35 @@ passes:
           thruputchain/hogd#5182: insert_outbound_message returned SystemError{Unrecoverable} when an
           outbound queue key held an unexpected item, though only that method writes one; it is now
           CHECK_PTR(item_view->get<UnmodifiedItem>()).
+        except: >-
+          A state a peer, client or gateway caller can produce. Validate it at the edge and reject it
+          with an error: a CHECK it can reach is a remote crash. In thruputchain/hogd#3757 a missing
+          HogDB entry for an authenticated tx stays a recoverable outcome, since standalone pubkey
+          auth is valid without an on-chain entry.
+      - id: validate-once
+        rule: >-
+          Validate once, at the boundary that owns the check. Downstream code asserts or trusts. Do
+          not re-verify, re-sort or recompute what consensus agreed on or what its producer checked.
+        except: >-
+          State read back from disk after a restart: validate it once on recovery.
+        example: >-
+          thruputchain/hogd#3500: event commit sorted and re-hashed the proposal's transactions,
+          though the ConsensusValue passed to commit() already binds the event hash; both are gone.
+      - id: drain-started-async
+        languages: [cpp]
+        rule: >-
+          Await every Async that has started before rethrowing or returning. A loop that stops at the
+          first exception destroys the rest while they run.
+        example: >-
+          thruputchain/hogd#3156: both decode coroutines are already running, so each gets its own try
+          block and both are awaited before the first exception is rethrown.
+      - id: buffered-work-checks-stop
+        rule: >-
+          Code that buffers, batches or reorders work still checks stop, cancel and poison signals
+          before each unit, as the code before it did.
+        example: >-
+          thruputchain/hogd#4871: with a second record already buffered, the reader skipped the
+          descriptor check, so a call reached its handler after the descriptor was poisoned.
       - id: coroutines-suspend
         languages: [cpp]
         rule: >-
@@ -177,3 +207,7 @@ passes:
         languages: [cpp, rust]
         rule: >-
           No obvious avoidable deep copies, and no looking up again what was just found or inserted.
+        example: >-
+          thruputchain/hogd#5150: an age miss read the balance again to tell unfunded from corrupt,
+          though startup reconciliation already rules out a balance without an age; a miss now means
+          unfunded.
