@@ -8,8 +8,9 @@ footer links the commit of `review.yaml` it used.
 
 ## How Milo uses it
 
-1. **Passes.** Milo looks at the PR once per pass, in parallel, with that pass's `focus` and
-   principles, and collects candidate comments.
+1. **Passes.** Milo looks at the PR once per pass, with that pass's `focus` and principles, and
+   collects candidate comments. The first pass runs alone, so the rest can read the PR from the
+   prompt cache; they then run in parallel.
 2. **Check and rank.** One more call sees every candidate with the principles it cites. It drops
    a candidate whose claim isn't true of the code, that a principle's `except` covers, or that
    would break the code if followed. It merges duplicates and keeps at most the repository's
