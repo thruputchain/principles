@@ -1,0 +1,13 @@
+{
+  "name": "principles",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsx check.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0",
+    "yaml": "^2.8.0",
+    "zod": "^4.0.0"
+  }
+}
