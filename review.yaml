@@ -60,13 +60,16 @@ passes:
           fix. Ask for the smallest diff from main.
       - id: no-surface-for-tests-or-one-caller
         rule: >-
-          No production surface that exists for tests or for one caller: test hooks, accessors only
-          tests call, a setter called once after construction (make it a constructor argument),
-          defaulted parameters every production caller passes the same way, single-caller forwarding
-          helpers, and parameters nothing reads yet, added for a later change.
-        example: >-
-          thruputchain/hogd#5182: get_most_recent_frame_outbound_messages() had no caller but the new
-          test, and EventServerProxy::emit_event took an outbound_messages parameter it never read.
+          No production surface that exists for tests or for one caller: test hooks, a setter called
+          once after construction (make it a constructor argument), defaulted parameters every
+          production caller passes the same way, single-caller forwarding helpers.
+        except: >-
+          Code production doesn't use yet but clearly will: a parameter or accessor for a caller the
+          PR or a TODO says is coming, or one that mirrors an existing production counterpart. In
+          thruputchain/hogd#5182, EventServerProxy::emit_event takes outbound messages it sends only
+          once thruput-protocol#309 lands, with a TODO at the spot, and
+          get_most_recent_frame_outbound_messages() mirrors get_most_recent_frame_events(); both
+          stay.
       - id: new-types-earn-their-place
         rule: >-
           A new type, enum value or layer needs a job that an existing one, or a plain value, can't
