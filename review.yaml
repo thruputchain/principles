@@ -168,6 +168,17 @@ passes:
         example: >-
           thruputchain/hogd#5201: EventRPCContext::release_events_file required its caller to hold
           the events lock; it now takes the lock as an argument.
+      - id: mvar-not-mutex-and-field
+        languages: [cpp]
+        rule: >-
+          No new std::mutex member paired with the state it guards. Use x23::MVar, which holds the
+          value and its lock together. A comment explaining why the lock is a plain std::mutex, or
+          an accessor that takes the lock to hand the value back, is a sign the pair should be an
+          MVar.
+        example: >-
+          thruputchain/hogd#5102: free_snapshot_caches_lock_ beside free_snapshot_caches_, with
+          three lines on why it is its own std::mutex. thruputchain/hogd#4870: published_tip_mutex_
+          beside published_tip_, read through a published_tip() accessor.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
