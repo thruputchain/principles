@@ -98,11 +98,14 @@ passes:
       - id: define-once
         rule: >-
           The same constant, bound or helper is defined once. That includes a test that redefines a
-          production constant, and a loop bound that repeats the length of what the loop walks.
+          production constant, a loop bound that repeats the length of what the loop walks, and a
+          test that writes the same value more than once, in whatever form.
         example: >-
           thruputchain/hogd#5182: `for (int32_t i = 0; i < 2; ++i)` over `addrs`, a two-element
           array; the loop now walks the array. thruputchain/hogd#4718: built_contracts/build_risc.sh
           repeated the 0.42.0 that scripts/fetch.sh sets as THRUPUT_CLI_VERSION.
+          thruputchain/hogd#5181: a test spelled one network hash three ways, as a CLI argument, a
+          NetworkHash literal and a hex string; one variable now feeds all three.
       - id: configurable-limits
         rule: A hardcoded limit that should be a configurable parameter is made one.
       - id: calibrated-gas
