@@ -8,7 +8,8 @@
 repos:
   - thruputchain/hogd
 
-# The model for every call of a review, in place of the model on Milo's dashboard.
+# The model for every call of a review, in place of the model on Milo's dashboard. A pass can
+# name its own; the last call, which checks the passes' candidates, always uses this one.
 model: opus
 
 languages:
@@ -26,6 +27,7 @@ conduct: |-
 
 passes:
   - id: comments
+    model: sonnet
     focus: Comments and other prose the PR adds or changes.
     principles:
       - id: short-comments
@@ -50,6 +52,7 @@ passes:
         rule: Em-dashes are not allowed.
 
   - id: scope
+    model: sonnet
     focus: >-
       Whether each change belongs in this PR and earns its place: new code, surface, types, tests,
       constants and special cases.
@@ -100,6 +103,7 @@ passes:
           detail (an abort, a lock order) instead of behavior.
 
   - id: api
+    model: sonnet
     focus: Signatures, types and names, and where functions live.
     principles:
       - id: no-impossible-errors

@@ -22,7 +22,14 @@ const schema = z
     languages: z.record(slug, z.array(z.string().regex(/^\.[\w.]+$/, 'use .ext')).min(1)),
     conduct: text(4000),
     passes: z
-      .array(z.strictObject({ id: slug, focus: text(1000), principles: z.array(principle).min(1) }))
+      .array(
+        z.strictObject({
+          id: slug,
+          focus: text(1000),
+          model: text(100).optional(),
+          principles: z.array(principle).min(1),
+        }),
+      )
       .min(1),
   })
   .superRefine((file, ctx) => {
