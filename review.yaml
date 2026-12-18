@@ -269,10 +269,13 @@ passes:
         languages: [cpp, rust]
         rule: >-
           No obvious avoidable deep copies, and no looking up again what was just found or inserted.
+          That includes a representation callers must memcpy out of to use: store the value in the
+          form the code reads.
         example: >-
           thruputchain/hogd#5150: an age miss read the balance again to tell unfunded from corrupt,
           though startup reconciliation already rules out a balance without an age; a miss now means
-          unfunded.
+          unfunded. thruputchain/hogd#5174: first_differing_bit memcpy'd each std::array<uint8_t, N>
+          key into uint64_t words; hold the key as an array of uint64_t and compare it directly.
 
   - id: protocol
     focus: >-
