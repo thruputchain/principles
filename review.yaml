@@ -67,7 +67,8 @@ passes:
         rule: >-
           No production surface that exists for tests or for one caller: test hooks, a setter called
           once after construction (make it a constructor argument), defaulted parameters every
-          production caller passes the same way, single-caller forwarding helpers.
+          production caller passes the same way, single-caller forwarding helpers, an accessor that
+          hands back a value its caller just passed in.
         except: >-
           Code production doesn't use yet but clearly will: a parameter or accessor for a caller the
           PR or a TODO says is coming, or one that mirrors an existing production counterpart. In
@@ -75,6 +76,10 @@ passes:
           once thruput-protocol#309 lands, with a TODO at the spot, and
           get_most_recent_frame_outbound_messages() mirrors get_most_recent_frame_events(); both
           stay.
+        example: >-
+          thruputchain/hogd#5201: "what's the point of this accessor" on
+          EventBlockContext::outbound_root(), which handed back the outbound hash finish_file() had
+          just been given.
       - id: new-types-earn-their-place
         rule: >-
           A new type, enum value or layer needs a job that an existing one, or a plain value, can't
@@ -146,6 +151,23 @@ passes:
           thruputchain/hogd#5182: kInsertThreeTimes, for an entrypoint checking that the third insert
           is refused, became kThirdInsertRefused; drop_active_frame_events needed a new name once it
           also dropped outbound messages.
+      - id: no-optional-state
+        languages: [cpp]
+        rule: >-
+          No std::optional member standing in for "set later": a field one method fills so another
+          can read it back. Store the value plainly, or pass it to the code that needs it.
+        example: >-
+          thruputchain/hogd#5201: EventBlockContext kept the outbound root in a
+          std::optional<OutboundHash> member that finish_file() set and a later reader unwrapped.
+      - id: lock-in-signature
+        languages: [cpp]
+        rule: >-
+          A method that may only be called with a lock held takes that lock as a parameter, by const
+          reference, instead of saying so in a comment. Flag new code that documents the requirement
+          rather than stating it in the signature.
+        example: >-
+          thruputchain/hogd#5201: EventRPCContext::release_events_file required its caller to hold
+          the events lock; it now takes the lock as an argument.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
@@ -182,6 +204,9 @@ passes:
         example: >-
           thruputchain/hogd#3500: event commit sorted and re-hashed the proposal's transactions,
           though the ConsensusValue passed to commit() already binds the event hash; both are gone.
+          thruputchain/hogd#5201: indexer payload validation checked that each outbound message
+          sorted above the one before, though recomputing the outbound tree and comparing its root
+          already settles the set.
       - id: drain-started-async
         languages: [cpp]
         rule: >-
