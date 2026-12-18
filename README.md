@@ -51,7 +51,8 @@ CI runs the same check. Milo validates the file with the same rules
 
 ## Proposals from comments
 
-Once a day Milo reads the comments people left on pull requests in the repositories listed here:
-not bots, not agents' replies (which carry the Claude Code footer), and not bare commands. If any
-teach something lasting, it opens a pull request on this repository that adds an `except` or an
+Once a day, when people have left new comments on pull requests in the repositories listed
+here, Milo reads the past week's: not bots, not agents' replies (which carry the Claude Code
+footer), and not bare commands. A pattern across several comments can count. If any teach
+something lasting, it opens a pull request on this repository that adds an `except` or an
 `example`, or a new principle, and links the comments. Merge, edit or close it.
