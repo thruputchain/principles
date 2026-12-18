@@ -8,15 +8,16 @@ footer links the commit of `review.yaml` it used.
 
 ## How Milo uses it
 
-1. **Passes.** Milo looks at the PR once per pass, with that pass's `focus` and principles, and
-   collects candidate comments. The first pass runs alone, so the rest can read the PR from the
-   prompt cache; they then run in parallel.
-2. **Check and rank.** One more call sees every candidate with the principles it cites. It drops
+1. **Passes.** Milo looks at the PR once per pass, with that pass's `focus`, principles and
+   `model` (the file's `model` if it names none), and collects candidate comments. One pass on the
+   model most passes use starts first; the rest start as soon as it begins answering, when the PR
+   is in the prompt cache for that model.
+2. **Check and rank.** One more call, with the file's `model`, sees every candidate with the principles it cites. It drops
    a candidate whose claim isn't true of the code, that a principle's `except` covers, or that
    would break the code if followed. It merges duplicates and keeps at most the repository's
    comment limit (set on Milo's dashboard), most important first. It also writes the summary.
 
-`model` and `conduct` go to every call. The model takes the place of the one on Milo's
+`model` and `conduct` go to every call; a pass may name its own `model`. The model takes the place of the one on Milo's
 dashboard; the conduct covers tone, formatting and the summary.
 
 ## A principle
@@ -47,3 +48,11 @@ npm ci && npm run check
 
 CI runs the same check. Milo validates the file with the same rules
 (`src/principles.ts` in milothemarmot), so a change to the format changes both.
+
+## Proposals from comments
+
+Once a day, when people have left new comments on pull requests in the repositories listed
+here, Milo reads the past week's: not bots, not agents' replies (which carry the Claude Code
+footer), and not bare commands. A pattern across several comments can count. If any teach
+something lasting, it opens a pull request on this repository that adds an `except` or an
+`example`, or a new principle, and links the comments. Merge, edit or close it.
