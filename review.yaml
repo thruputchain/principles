@@ -79,7 +79,8 @@ passes:
         example: >-
           thruputchain/hogd#5201: "what's the point of this accessor" on
           EventBlockContext::outbound_root(), which handed back the outbound hash finish_file() had
-          just been given.
+          just been given. thruputchain/hogd#5174: OutboundTree::contains() had no caller at all:
+          "let's get rid of anything I don't need."
       - id: new-types-earn-their-place
         rule: >-
           A new type, enum value or layer needs a job that an existing one, or a plain value, can't
@@ -89,16 +90,31 @@ passes:
           and ItemViewType that holds one uint32_t.
       - id: no-special-cases-in-shared-paths
         rule: >-
-          No special cases in shared paths: a branch for one syscall, caller or test in generic code,
-          or a workaround for a problem that lives elsewhere.
+          No special cases in shared paths: a branch for one syscall, caller or test in generic
+          code, or a workaround for a problem that lives elsewhere.
+        except: >-
+          A guard for a case that cannot reach the code, or that a path downstream already rejects:
+          delete it rather than factor it out, and do not widen a shared helper's return type to
+          carry it. In thruputchain/hogd#5150 the OutboundQueue guard came out of every executor
+          read path, since the executor never sends such a key and the generic unhandled-change-type
+          reply covers inserts; make_item_key went back to returning ItemKey, with a named
+          has_stored_item() for the paths that do ask.
       - id: define-once
         rule: >-
           The same constant, bound or helper is defined once. That includes a test that redefines a
           production constant, and a loop bound that repeats the length of what the loop walks.
+        except: >-
+          A test's assertion may spell a wire value out even though production names it: reading the
+          constant back makes the test pass whatever the value becomes. In thruputchain/hogd#5181
+          the daemon and the test share the role and position constants, but the assertions still
+          name "scheduler" and "committed".
         example: >-
           thruputchain/hogd#5182: `for (int32_t i = 0; i < 2; ++i)` over `addrs`, a two-element
           array; the loop now walks the array. thruputchain/hogd#4718: built_contracts/build_risc.sh
           repeated the 0.42.0 that scripts/fetch.sh sets as THRUPUT_CLI_VERSION.
+          thruputchain/hogd#5181: one test wrote the network hash three ways, a daemon flag, a
+          NetworkHash built in the assertion, and 63 zeros in the /health string; one value now
+          feeds all three.
       - id: configurable-limits
         rule: A hardcoded limit that should be a configurable parameter is made one.
       - id: calibrated-gas
@@ -108,6 +124,17 @@ passes:
           A test must be able to fail for a real bug. Flag a test that restates a constant or
           compares a table to the constants it is built from, and one that pins an implementation
           detail (an abort, a lock order) instead of behavior.
+        except: >-
+          A death test that is the only cover for a CHECK: it fails when the check is removed. In
+          thruputchain/hogd#5151 nothing else reaches the CHECK_EQ mapping block heights to commits,
+          since recover_to_height_test.cc never calls commit_block.
+      - id: tests-assert-what-must-hold
+        rule: >-
+          A check the rest of a test depends on is an ASSERT, not an EXPECT the test then guards
+          with an if. Flag an EXPECT followed by a branch on the same condition.
+        example: >-
+          thruputchain/hogd#5159: EXPECT_FALSE(ret.has_value()) followed by if (!ret.has_value())
+          around the error-code check became ASSERT_FALSE(ret.has_value()).
 
   - id: api
     model: sonnet
@@ -142,15 +169,22 @@ passes:
         rule: >-
           No free functions, especially within new made-up namespaces. Prefer static functions on
           existing classes, or new, non-constructible classes.
+        except: >-
+          A function that follows an existing free function of the same kind: a class holding one
+          static function adds a name and no structure. In thruputchain/hogd#5151, recover_to_height
+          is a hog_db startup step called from hog_db_init, as reconcile_startup_native_token_ages
+          already is, and stays a free function in its own file.
       - id: names-say-what-it-does
         rule: >-
           A name describes the thing, not its history (Legacy, Old, New): name the version or the
           property. Name constants and functions after the behavior, not the mechanism or a count,
-          and rename them when the behavior grows.
+          and rename them when the behavior grows. A method's name starts with a verb, an accessor's
+          included.
         example: >-
-          thruputchain/hogd#5182: kInsertThreeTimes, for an entrypoint checking that the third insert
-          is refused, became kThirdInsertRefused; drop_active_frame_events needed a new name once it
-          also dropped outbound messages.
+          thruputchain/hogd#5182: kInsertThreeTimes, for an entrypoint checking that the third
+          insert is refused, became kThirdInsertRefused; drop_active_frame_events needed a new name
+          once it also dropped outbound messages. thruputchain/hogd#4870: published_tip() became
+          get_published_tip().
       - id: no-optional-state
         languages: [cpp]
         rule: >-
@@ -168,6 +202,16 @@ passes:
         example: >-
           thruputchain/hogd#5201: EventRPCContext::release_events_file required its caller to hold
           the events lock; it now takes the lock as an argument.
+      - id: mvar-for-guarded-state
+        languages: [cpp]
+        rule: >-
+          A std::mutex whose only job is to guard one value becomes an x23::MVar, together with that
+          value. Flag a new mutex-and-field pair, and the publish and read helpers written around
+          it.
+        example: >-
+          thruputchain/hogd#5102: free_snapshot_caches_lock_ next to free_snapshot_caches_.
+          thruputchain/hogd#4870: published_tip_mutex_ guarding a shared_ptr<const DbTip>, with
+          publish_tip() and published_tip() wrapped around it.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
@@ -200,7 +244,11 @@ passes:
           Validate once, at the boundary that owns the check. Downstream code asserts or trusts. Do
           not re-verify, re-sort or recompute what consensus agreed on or what its producer checked.
         except: >-
-          State read back from disk after a restart: validate it once on recovery.
+          State read back from disk after a restart: validate it once on recovery. And a guard
+          inside a function whose misuse destroys data: the caller's check reports the usage error,
+          the function's protects every other caller. In thruputchain/hogd#5151 the
+          --recover-to-height flag rejects a negative height with a usage message, and
+          recover_to_height checks again because height -1 truncates the whole database.
         example: >-
           thruputchain/hogd#3500: event commit sorted and re-hashed the proposal's transactions,
           though the ConsensusValue passed to commit() already binds the event hash; both are gone.
@@ -210,11 +258,15 @@ passes:
       - id: drain-started-async
         languages: [cpp]
         rule: >-
-          Await every Async that has started before rethrowing or returning. A loop that stops at the
-          first exception destroys the rest while they run.
+          Await every Async that has started before rethrowing or returning. A loop that stops at
+          the first exception destroys the rest while they run. Do not start one before code that
+          can throw, either.
         example: >-
-          thruputchain/hogd#3156: both decode coroutines are already running, so each gets its own try
-          block and both are awaited before the first exception is rethrown.
+          thruputchain/hogd#3156: both decode coroutines are already running, so each gets its own
+          try block and both are awaited before the first exception is rethrown.
+          thruputchain/hogd#5132: a cache miss started an eager Async, then allocated the coroutine
+          that awaits it; the payload now moves into the slow-path coroutine, which starts the
+          lookup itself.
       - id: buffered-work-checks-stop
         rule: >-
           Code that buffers, batches or reorders work still checks stop, cancel and poison signals
