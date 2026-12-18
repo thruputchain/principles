@@ -7,6 +7,7 @@
 
 repos:
   - thruputchain/hogd
+  - thruputchain/thruput-protocol
 
 # The model for every call of a review, in place of the model on Milo's dashboard. A pass can
 # name its own; the last call, which checks the passes' candidates, always uses this one.
@@ -19,6 +20,7 @@ languages:
   ts: [.ts, .tsx, .js, .jsx, .mjs, .cjs]
   python: [.py]
   shell: [.sh, .bash]
+  xdr: [.x]
 
 conduct: |-
   Formatting belongs to the formatters (clang-format, rustfmt and the like), so never ask for format changes.
@@ -215,3 +217,44 @@ passes:
           thruputchain/hogd#5150: an age miss read the balance again to tell unfunded from corrupt,
           though startup reconciliation already rules out a balance without an age; a miss now means
           unfunded.
+
+  - id: protocol
+    focus: >-
+      Wire formats in .x files that untrusted input reaches: the shape of each type, its bounds,
+      its order, and what is sent rather than derived.
+    principles:
+      - id: no-recursive-untrusted-types
+        languages: [xdr]
+        rule: >-
+          No recursive types on untrusted paths. Use pre-order with counts, or fixed nesting.
+        except: >-
+          A recursive type whose comment says it only carries trusted input, or says where its
+          depth is bounded (as AuthTokenNode's is, by kAuthTokenMaxDepth and
+          kConfigParamMaxAuthTokenDepth).
+        example: >-
+          thruputchain/thruput-protocol#319 encodes a tree in pre-order with counts.
+      - id: bounded-untrusted-input
+        languages: [xdr]
+        rule: >-
+          Every `<>` that untrusted input fills has a limit, and every procedure that untrusted
+          input reaches has a byte limit. The limit is in the XDR type, or it is enforced at runtime
+          while deserializing (as X23's RPC limits and the runtime's set limit are), and then a
+          comment on the field says what checks it. A limit that is an XDR constant goes in the
+          type, not in a separate config parameter beside an unbounded field.
+        except: >-
+          A field whose limit is a config parameter set at runtime may be unbounded in the type, if
+          a comment on it says the limit must be checked during deserialization, and by what.
+      - id: derive-dont-send
+        languages: [xdr]
+        rule: >-
+          Don't send what the receiver can derive. A derived value sent anyway is a deliberate
+          agreement check: the receiver recomputes and compares it, and the .x file says so and
+          specifies the derivation.
+      - id: canonical-order
+        languages: [xdr]
+        rule: >-
+          A list has a canonical order, so each value has one encoding: a set is a strictly
+          ascending list, checked in one pass.
+        except: >-
+          A list whose comment says its order is deliberately unspecified, as StorageDeltaBatch's
+          between the executor and the DB is, randomized to catch ordering bugs.
