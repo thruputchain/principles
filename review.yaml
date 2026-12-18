@@ -242,6 +242,17 @@ passes:
           thruputchain/hogd#5150: an age miss read the balance again to tell unfunded from corrupt,
           though startup reconciliation already rules out a balance without an age; a miss now means
           unfunded.
+      - id: start-async-where-it-is-awaited
+        languages: [cpp]
+        rule: >-
+          Don't start an eager Async before code that can throw: a payload copy, or the allocation
+          of the coroutine frame that will await it. If that code throws, the started operation is
+          destroyed while it holds a lock or waits on one. Move the data into the coroutine first
+          and start the operation inside it.
+        example: >-
+          thruputchain/hogd#5132: the cache-miss and full-buffer paths started the lookup and the
+          flush before allocating the slow-path coroutine; starting them inside it also drops a copy
+          of the event and the transaction.
 
   - id: protocol
     focus: >-
