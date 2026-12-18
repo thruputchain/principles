@@ -168,6 +168,13 @@ passes:
         example: >-
           thruputchain/hogd#5201: EventRPCContext::release_events_file required its caller to hold
           the events lock; it now takes the lock as an argument.
+      - id: parallel-types-stay-parallel
+        rule: >-
+          Parallel types change together. A bound, default or field added to one of a pair goes on
+          the other too, and goes on the type itself rather than in a second add-on type beside it.
+        example: >-
+          thruputchain/thruput-protocol#318: max_len belonged on String rather than in a bounded
+          companion type, and Bytes needed the same treatment.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
