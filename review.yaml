@@ -65,10 +65,10 @@ passes:
           fix. Ask for the smallest diff from main.
       - id: no-surface-for-tests-or-one-caller
         rule: >-
-          No production surface that exists for tests or for one caller: test hooks, a setter called
-          once after construction (make it a constructor argument), defaulted parameters every
-          production caller passes the same way, single-caller forwarding helpers, an accessor that
-          hands back a value its caller just passed in.
+          No production surface that exists for tests, for one caller, or for no caller at all: test
+          hooks, a setter called once after construction (make it a constructor argument), defaulted
+          parameters every production caller passes the same way, single-caller forwarding helpers,
+          an accessor that hands back a value its caller just passed in.
         except: >-
           Code production doesn't use yet but clearly will: a parameter or accessor for a caller the
           PR or a TODO says is coming, or one that mirrors an existing production counterpart. In
@@ -79,7 +79,9 @@ passes:
         example: >-
           thruputchain/hogd#5201: "what's the point of this accessor" on
           EventBlockContext::outbound_root(), which handed back the outbound hash finish_file() had
-          just been given.
+          just been given. thruputchain/hogd#5174: OutboundTree::contains, which nothing called.
+          thruputchain/hogd#5181: start_serving, a wrapper over start_server and one status call for
+          its single callsite.
       - id: new-types-earn-their-place
         rule: >-
           A new type, enum value or layer needs a job that an existing one, or a plain value, can't
