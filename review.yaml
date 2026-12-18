@@ -36,10 +36,14 @@ passes:
         rule: >-
           Except in extreme circumstances, no new comment is more than a couple of lines long. Small
           changes probably need no comment at all, unless there is an extremely subtle invariant to
-          maintain.
+          maintain. Correcting or touching an existing comment does not make it longer.
         example: >-
           thruputchain/hogd#5182: a six-line test file header and five-line preambles on tests, each
           cut to a line or two saying what the file or test checks.
+          thruputchain/thruput-protocol#315: a doc correction that came with an extra paragraph; the
+          correction alone was enough. thruputchain/hogd#4870: the one-line doc on
+          schedulercoord_get_tip grew three lines about which lock it reads, and went back the way
+          it was.
       - id: comments-describe-the-code
         rule: >-
           Comments describe the code, not the change: no history ("previously", "no longer"), no
