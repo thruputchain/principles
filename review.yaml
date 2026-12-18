@@ -118,11 +118,15 @@ passes:
         rule: >-
           No error codes or types that can't happen: no std::expected or optional return type on a
           function that never returns the unexpected or nullopt case. When a change removes the last
-          error path, narrow the type.
+          error path, narrow the type. Don't widen a general helper for a case its callers cannot
+          produce.
         example: >-
-          thruputchain/hogd#5182: insert_outbound_message returned SystemStatus<SyscallStatus<void>>,
-          but once its Unrecoverable branch became a CHECK no path returned a SystemError, so
-          SyscallStatus<void> says it.
+          thruputchain/hogd#5182: insert_outbound_message returned
+          SystemStatus<SyscallStatus<void>>, but once its Unrecoverable branch became a CHECK no
+          path returned a SystemError, so SyscallStatus<void> says it. thruputchain/hogd#5150:
+          make_item_key returned std::optional<ItemKey> for wire keys with no stored item, and
+          get_next_retrocausal_queue_block handled such a key; the executor never sends one, so both
+          go.
       - id: no-sentinels
         rule: >-
           No sentinel values standing in for "none", "default" or a different condition, where an
