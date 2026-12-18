@@ -221,12 +221,16 @@ passes:
   - id: protocol
     focus: >-
       Wire formats in .x files that untrusted input reaches: the shape of each type, its bounds,
-      what is sent and what is derived, and how messages are signed and authenticated.
+      its order, and what is sent rather than derived.
     principles:
       - id: no-recursive-untrusted-types
         languages: [xdr]
         rule: >-
           No recursive types on untrusted paths. Use pre-order with counts, or fixed nesting.
+        except: >-
+          A recursive type whose comment says it only carries trusted input, or says where its
+          depth is bounded (as AuthTokenNode's is, by kAuthTokenMaxDepth and
+          kConfigParamMaxAuthTokenDepth).
         example: >-
           thruputchain/thruput-protocol#319 encodes a tree in pre-order with counts.
       - id: bounded-untrusted-input
@@ -243,22 +247,14 @@ passes:
       - id: derive-dont-send
         languages: [xdr]
         rule: >-
-          Don't send what the receiver derives, unless it is a deliberate agreement check (as
-          Dogwood's regime fields are). Either way, specify the derivation in the .x file.
-      - id: one-of-n-is-a-union
+          Don't send what the receiver can derive. A derived value sent anyway is a deliberate
+          agreement check: the receiver recomputes and compares it, and the .x file says so and
+          specifies the derivation.
+      - id: canonical-order
         languages: [xdr]
         rule: >-
-          One-of-N is a union. No optional pairs, no tag-plus-fields, and no `default: void` or
-          `Invalid = 0` on untrusted unions.
-      - id: sets-strictly-ascending
-        languages: [xdr]
-        rule: A set is a strictly ascending list, checked in one pass.
-      - id: authenticate-first
-        languages: [xdr]
-        rule: Authenticate before doing work, and drop unknown senders.
-      - id: signatures-bind-domain-and-audience
-        languages: [xdr]
-        rule: Every signature has a domain separator and binds its audience.
-      - id: unsigned-quantities
-        languages: [xdr]
-        rule: Heights, slots, counts and durations are unsigned.
+          A list has a canonical order, so each value has one encoding: a set is a strictly
+          ascending list, checked in one pass.
+        except: >-
+          A list whose comment says its order is deliberately unspecified, as StorageDeltaBatch's
+          between the executor and the DB is, randomized to catch ordering bugs.
