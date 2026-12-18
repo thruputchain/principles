@@ -108,6 +108,14 @@ passes:
           A test must be able to fail for a real bug. Flag a test that restates a constant or
           compares a table to the constants it is built from, and one that pins an implementation
           detail (an abort, a lock order) instead of behavior.
+      - id: assert-stops-the-test
+        languages: [cpp]
+        rule: >-
+          A failed check that makes the checks after it meaningless is an ASSERT, not an EXPECT
+          followed by an if that guards them.
+        example: >-
+          thruputchain/hogd#5159: EXPECT_FALSE(ret.has_value()) followed by if (!ret.has_value())
+          around the error-code check; ASSERT_FALSE(ret.has_value()) says it.
 
   - id: api
     model: sonnet
