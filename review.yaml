@@ -116,8 +116,15 @@ passes:
       - id: tests-that-can-fail
         rule: >-
           A test must be able to fail for a real bug. Flag a test that restates a constant or
-          compares a table to the constants it is built from, and one that pins an implementation
-          detail (an abort, a lock order) instead of behavior.
+          compares a table to the constants it is built from, one that restates what another test
+          already asserts, and one that pins an implementation detail (an abort, a lock order)
+          instead of behavior. A test of an error checks the cause it is about, by its type where
+          it has one, or a short fragment of the one message it is about, not a whole chain of
+          messages that other code owns.
+        example: >-
+          thruputchain/coordinator#193: a second test walked an error's sources by hand and
+          restated the messages the test above it asserted, and a should_panic pinned three
+          crates' messages where the root cause's was enough.
       - id: assert-stops-the-test
         languages: [cpp]
         rule: >-
@@ -132,34 +139,42 @@ passes:
     focus: Signatures, types and names, and where functions live.
     principles:
       - id: no-impossible-errors
-        languages: [cpp]
+        languages: [cpp, rust]
         rule: >-
           No error codes or types that can't happen: no std::expected or optional return type on a
           function that never returns the unexpected or nullopt case. When a change removes the last
           error path, narrow the type. Don't widen a general helper for a case its callers cannot
-          produce.
+          produce. In Rust, no Result on a function or trait method that always returns Ok, no
+          error variant that nothing constructs, and no Result or Option for a case that cannot
+          happen: halt with critical! instead.
         example: >-
           thruputchain/hogd#5182: insert_outbound_message returned
           SystemStatus<SyscallStatus<void>>, but once its Unrecoverable branch became a CHECK no
           path returned a SystemError, so SyscallStatus<void> says it. thruputchain/hogd#5150:
           make_item_key returned std::optional<ItemKey> for wire keys with no stored item, and
           get_next_retrocausal_queue_block handled such a key; the executor never sends one, so both
-          go.
+          go. thruputchain/coordinator#193: Pool::add and Pool::remove returned a Result they never
+          failed, and wait_persist, commit and list_slot declared a NotFound they never returned;
+          #194: PoolWaitUncommittedError::Disconnected, which the pool never returned, and the
+          variants built only from it.
       - id: errors-distinguish-what-callers-handle
         languages: [rust]
         rule: >-
           An error enum has a variant only for a case some caller handles differently. Cases every
           caller treats alike (passes up with ?, logs, prints at exit, ends in a panic) are one case,
-          however different their causes, and an enum no caller matches on should not exist. Use a
+          however different their causes, and an enum no caller matches on should not exist. A
+          caller is production code: a test that matches a variant does not earn it, and checks
+          the cause or the message instead. Use a
           thiserror enum when the caller must decide, an opaque anyhow::Error with .context() when
           it only reports, and an enum with one variant that holds the opaque cause when it does
           both. Where the error must be Clone, as the output of a shared future, hold the cause as
           Arc<anyhow::Error> or Arc<dyn Error + Send + Sync>.
         example: >-
           thruputchain/coordinator#193: six pool error enums with the same NotFound and IO variants
-          became one PoolError, and backend's five startup error enums, which nothing matched on,
-          became one. baton's ValidateDisconnected names four components that can fail, though no
-          caller matches on it and every path through it ends in the same critical!.
+          became one PoolError. #194: baton's ValidateDisconnected named four components that could
+          fail, though no caller matched on it and every path through it ended in the same
+          critical!. #200, #202 and #203: the startup errors of backend, system and coordinator, 46
+          variants that only tests matched on, became anyhow errors with context.
       - id: report-errors-once
         languages: [rust]
         rule: >-
@@ -167,12 +182,15 @@ passes:
           whole chain of sources. Don't log a cause and return a bare error in its place, and don't
           both log an error and return it: in a busy log the two lines end up far apart, or twice. A
           thiserror variant either marks the error it wraps #[source] or #[from], or puts it in its
-          message, never both, and the code that handles the error prints the chain.
+          message, never both, and the code that handles the error prints the chain. Each layer's
+          context says what only that layer knows: a caller does not restate the step its callee
+          already names, nor the callee the caller's.
         example: >-
           thruputchain/coordinator#193: 47 messages put in the {0} that their #[source] also
           returned, so the coordinator printed each cause up to four times when it exited. Once they
           stopped, baton's critical! for a failed commit printed only "the backend's commit failed"
-          until it printed the chain.
+          until it printed the chain. #200: "registering with the scheduler: calling the scheduler
+          to register: connection reset by peer" named one step twice.
       - id: name-the-variant-that-decides
         languages: [rust]
         rule: >-
@@ -183,11 +201,12 @@ passes:
           for an enum a caller matches on, since it takes any failure at all.
         except: >-
           #[from] where the source type alone settles the variant, as for one wrapped error in an
-          error that is only reported: System(#[from] system::Error) in coordinator::Error.
+          error that is only reported: Decode(#[from] xdrs::ReadError) in proto's BatchError.
         example: >-
           thruputchain/coordinator#194: impl From<anyhow::Error> for ValidateError made every
           .context(...)? inside validation a Disconnected, which ends the node; it became
-          ValidateError::disconnected, called by name at each of its four sites.
+          ValidateError::disconnected (since renamed fatal), called by name at each of its four
+          sites.
       - id: no-sentinels
         rule: >-
           No sentinel values standing in for "none", "default" or a different condition, where an
