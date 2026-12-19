@@ -352,6 +352,14 @@ passes:
           thruputchain/hogd#5132: the cache-miss and full-buffer paths started the lookup and the
           flush before allocating the slow-path coroutine; starting them inside it also drops a copy
           of the event and the transaction.
+      - id: braces-on-every-body
+        languages: [cpp]
+        rule: >-
+          Every if, else, for and while body gets curly braces, even a single statement. The
+          formatter does not add them, so flag braceless bodies in new code.
+        example: >-
+          thruputchain/hogd#5181: `if (status.network_hash)` in Health::dump_to_string and `if
+          (network_hash_)` in status_locked, each one statement with no braces.
 
   - id: protocol
     focus: >-
