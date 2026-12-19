@@ -133,6 +133,14 @@ passes:
         example: >-
           thruputchain/hogd#5159: EXPECT_FALSE(ret.has_value()) followed by if (!ret.has_value())
           around the error-code check; ASSERT_FALSE(ret.has_value()) says it.
+      - id: public-api-tests-in-tests-dir
+        languages: [rust]
+        rule: >-
+          A test that touches only the crate's public API goes in a tests/ file, not an inline
+          #[cfg(test)] module. Inline tests are for the ones that need private items.  Strongly prefer writing tests that only use the public API end to end, instead of validating each small helper function.
+        example: >-
+          thruputchain/coordinator#181: the validate tests in fulfill/src/service.rs went through
+          Untrusted::validate and CallerCheck alone, so they belong in tests/.
       - id: use-what-exists
         rule: >-
           No hand-rolled version of something the codebase already provides: an allocator, a scope
