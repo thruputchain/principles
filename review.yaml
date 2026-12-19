@@ -6,6 +6,7 @@
 # `languages` (every file if it names none). Leave a language out where a linter already checks it.
 
 repos:
+  - thruputchain/coordinator
   - thruputchain/hogd
   - thruputchain/thruput-protocol
 
