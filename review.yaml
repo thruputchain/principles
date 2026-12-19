@@ -230,11 +230,13 @@ passes:
         rule: >-
           A name describes the thing, not its history (Legacy, Old, New): name the version or the
           property. Name constants and functions after the behavior, not the mechanism or a count,
-          and rename them when the behavior grows.
+          and rename them when the behavior grows. A function takes an active verb, accessors
+          included.
         example: >-
-          thruputchain/hogd#5182: kInsertThreeTimes, for an entrypoint checking that the third insert
-          is refused, became kThirdInsertRefused; drop_active_frame_events needed a new name once it
-          also dropped outbound messages.
+          thruputchain/hogd#5182: kInsertThreeTimes, for an entrypoint checking that the third
+          insert is refused, became kThirdInsertRefused; drop_active_frame_events needed a new name
+          once it also dropped outbound messages. thruputchain/hogd#4870: the accessor
+          published_tip() became get_published_tip().
       - id: no-optional-state
         languages: [cpp]
         rule: >-
