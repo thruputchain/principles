@@ -173,6 +173,21 @@ passes:
           returned, so the coordinator printed each cause up to four times when it exited. Once they
           stopped, baton's critical! for a failed commit printed only "the backend's commit failed"
           until it printed the chain.
+      - id: name-the-variant-that-decides
+        languages: [rust]
+        rule: >-
+          No From impl or #[from] that lets ? choose an error variant whose meaning changes what the
+          caller does: a variant that ends the node, is retried or is given up on. Build that variant
+          by name (an associated fn such as ValidateError::disconnected(cause)), so no recoverable
+          failure becomes fatal through a ? nobody looked at. Never implement From<anyhow::Error>
+          for an enum a caller matches on, since it takes any failure at all.
+        except: >-
+          #[from] where the source type alone settles the variant, as for one wrapped error in an
+          error that is only reported: System(#[from] system::Error) in coordinator::Error.
+        example: >-
+          thruputchain/coordinator#194: impl From<anyhow::Error> for ValidateError made every
+          .context(...)? inside validation a Disconnected, which ends the node; it became
+          ValidateError::disconnected, called by name at each of its four sites.
       - id: no-sentinels
         rule: >-
           No sentinel values standing in for "none", "default" or a different condition, where an
