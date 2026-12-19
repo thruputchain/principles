@@ -36,10 +36,14 @@ passes:
         rule: >-
           Except in extreme circumstances, no new comment is more than a couple of lines long. Small
           changes probably need no comment at all, unless there is an extremely subtle invariant to
-          maintain.
+          maintain. Correcting or touching an existing comment does not make it longer.
         example: >-
           thruputchain/hogd#5182: a six-line test file header and five-line preambles on tests, each
           cut to a line or two saying what the file or test checks.
+          thruputchain/thruput-protocol#315: a doc correction that came with an extra paragraph; the
+          correction alone was enough. thruputchain/hogd#4870: the one-line doc on
+          schedulercoord_get_tip grew three lines about which lock it reads, and went back the way
+          it was.
       - id: comments-describe-the-code
         rule: >-
           Comments describe the code, not the change: no history ("previously", "no longer"), no
@@ -65,10 +69,10 @@ passes:
           fix. Ask for the smallest diff from main.
       - id: no-surface-for-tests-or-one-caller
         rule: >-
-          No production surface that exists for tests or for one caller: test hooks, a setter called
-          once after construction (make it a constructor argument), defaulted parameters every
-          production caller passes the same way, single-caller forwarding helpers, an accessor that
-          hands back a value its caller just passed in.
+          No production surface that exists for tests, for one caller, or for no caller at all: test
+          hooks, a setter called once after construction (make it a constructor argument), defaulted
+          parameters every production caller passes the same way, single-caller forwarding helpers,
+          an accessor that hands back a value its caller just passed in.
         except: >-
           Code production doesn't use yet but clearly will: a parameter or accessor for a caller the
           PR or a TODO says is coming, or one that mirrors an existing production counterpart. In
@@ -79,7 +83,9 @@ passes:
         example: >-
           thruputchain/hogd#5201: "what's the point of this accessor" on
           EventBlockContext::outbound_root(), which handed back the outbound hash finish_file() had
-          just been given.
+          just been given. thruputchain/hogd#5174: OutboundTree::contains, which nothing called.
+          thruputchain/hogd#5181: start_serving, a wrapper over start_server and one status call for
+          its single callsite.
       - id: new-types-earn-their-place
         rule: >-
           A new type, enum value or layer needs a job that an existing one, or a plain value, can't
@@ -94,11 +100,14 @@ passes:
       - id: define-once
         rule: >-
           The same constant, bound or helper is defined once. That includes a test that redefines a
-          production constant, and a loop bound that repeats the length of what the loop walks.
+          production constant, a loop bound that repeats the length of what the loop walks, and a
+          test that writes the same value more than once, in whatever form.
         example: >-
           thruputchain/hogd#5182: `for (int32_t i = 0; i < 2; ++i)` over `addrs`, a two-element
           array; the loop now walks the array. thruputchain/hogd#4718: built_contracts/build_risc.sh
           repeated the 0.42.0 that scripts/fetch.sh sets as THRUPUT_CLI_VERSION.
+          thruputchain/hogd#5181: a test spelled one network hash three ways, as a CLI argument, a
+          NetworkHash literal and a hex string; one variable now feeds all three.
       - id: configurable-limits
         rule: A hardcoded limit that should be a configurable parameter is made one.
       - id: calibrated-gas
@@ -108,6 +117,14 @@ passes:
           A test must be able to fail for a real bug. Flag a test that restates a constant or
           compares a table to the constants it is built from, and one that pins an implementation
           detail (an abort, a lock order) instead of behavior.
+      - id: assert-stops-the-test
+        languages: [cpp]
+        rule: >-
+          A failed check that makes the checks after it meaningless is an ASSERT, not an EXPECT
+          followed by an if that guards them.
+        example: >-
+          thruputchain/hogd#5159: EXPECT_FALSE(ret.has_value()) followed by if (!ret.has_value())
+          around the error-code check; ASSERT_FALSE(ret.has_value()) says it.
 
   - id: api
     model: sonnet
@@ -118,11 +135,15 @@ passes:
         rule: >-
           No error codes or types that can't happen: no std::expected or optional return type on a
           function that never returns the unexpected or nullopt case. When a change removes the last
-          error path, narrow the type.
+          error path, narrow the type. Don't widen a general helper for a case its callers cannot
+          produce.
         example: >-
-          thruputchain/hogd#5182: insert_outbound_message returned SystemStatus<SyscallStatus<void>>,
-          but once its Unrecoverable branch became a CHECK no path returned a SystemError, so
-          SyscallStatus<void> says it.
+          thruputchain/hogd#5182: insert_outbound_message returned
+          SystemStatus<SyscallStatus<void>>, but once its Unrecoverable branch became a CHECK no
+          path returned a SystemError, so SyscallStatus<void> says it. thruputchain/hogd#5150:
+          make_item_key returned std::optional<ItemKey> for wire keys with no stored item, and
+          get_next_retrocausal_queue_block handled such a key; the executor never sends one, so both
+          go.
       - id: no-sentinels
         rule: >-
           No sentinel values standing in for "none", "default" or a different condition, where an
@@ -168,6 +189,18 @@ passes:
         example: >-
           thruputchain/hogd#5201: EventRPCContext::release_events_file required its caller to hold
           the events lock; it now takes the lock as an argument.
+      - id: mvar-not-mutex-and-field
+        languages: [cpp]
+        rule: >-
+          No new std::mutex member paired with a single piece of state to guard. Use x23::MVar, 
+          which holds the value and its lock together. A comment explaining why the lock is a 
+          plain std::mutex, or an accessor that takes the lock to hand the value back, is a 
+          sign the pair should be an MVar.  Locks that guard complex state, as in a sharded map
+          or ConcurrentMap, are still allowed.
+        example: >-
+          thruputchain/hogd#5102: free_snapshot_caches_lock_ beside free_snapshot_caches_, with
+          three lines on why it is its own std::mutex. thruputchain/hogd#4870: published_tip_mutex_
+          beside published_tip_, read through a published_tip() accessor.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
@@ -238,9 +271,13 @@ passes:
         languages: [cpp, rust]
         rule: >-
           No obvious avoidable deep copies, and no looking up again what was just found or inserted.
+          That includes a representation callers must memcpy out of to use: store the value in the
+          form the code reads.
         example: >-
           thruputchain/hogd#5150: an age miss read the balance again to tell unfunded from corrupt,
           though startup reconciliation already rules out a balance without an age; a miss now means
+          unfunded. thruputchain/hogd#5174: first_differing_bit memcpy'd each std::array<uint8_t, N>
+          key into uint64_t words; hold the key as an array of uint64_t and compare it directly.
           unfunded.
       - id: start-async-where-it-is-awaited
         languages: [cpp]
