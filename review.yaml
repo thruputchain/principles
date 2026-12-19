@@ -92,8 +92,10 @@ passes:
           A new type, enum value or layer needs a job that an existing one, or a plain value, can't
           do. Ask whether it is needed at all.
         example: >-
-          thruputchain/hogd#5182: "Do we even need this?" on OutboundQueueItem, a new item view class
-          and ItemViewType that holds one uint32_t.
+          thruputchain/hogd#5182: "Do we even need this?" on OutboundQueueItem, a new item view
+          class and ItemViewType that holds one uint32_t. thruputchain/thruput-protocol#318: a
+          second type added beside String only to carry a bound; String took a max_len instead, the
+          way StringM and BytesM already default theirs.
       - id: no-special-cases-in-shared-paths
         rule: >-
           No special cases in shared paths: a branch for one syscall, caller or test in generic code,
