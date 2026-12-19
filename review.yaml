@@ -137,7 +137,7 @@ passes:
         languages: [rust]
         rule: >-
           A test that touches only the crate's public API goes in a tests/ file, not an inline
-          #[cfg(test)] module. Inline tests are for the ones that need private items.
+          #[cfg(test)] module. Inline tests are for the ones that need private items.  Strongly prefer writing tests that only use the public API end to end, instead of validating each small helper function.
         example: >-
           thruputchain/coordinator#181: the validate tests in fulfill/src/service.rs went through
           Untrusted::validate and CallerCheck alone, so they belong in tests/.
