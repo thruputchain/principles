@@ -278,7 +278,6 @@ passes:
           though startup reconciliation already rules out a balance without an age; a miss now means
           unfunded. thruputchain/hogd#5174: first_differing_bit memcpy'd each std::array<uint8_t, N>
           key into uint64_t words; hold the key as an array of uint64_t and compare it directly.
-          unfunded.
       - id: start-async-where-it-is-awaited
         languages: [cpp]
         rule: >-
