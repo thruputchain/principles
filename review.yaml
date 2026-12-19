@@ -352,6 +352,17 @@ passes:
           thruputchain/hogd#5132: the cache-miss and full-buffer paths started the lookup and the
           flush before allocating the slow-path coroutine; starting them inside it also drops a copy
           of the event and the transaction.
+      - id: finish-before-publishing
+        languages: [cpp]
+        rule: >-
+          Do the reads and counter updates an object needs before the store that hands it off: a
+          tombstone, a release store, an unlock. After that store another thread may reclaim or
+          reset it, and the late update lands on someone else's state.
+        example: >-
+          thruputchain/hogd#4892: Loglet::free() stored the tombstone, then read item->total_bytes()
+          and bumped free_len_; a compaction worker skips tombstoned items, so it could reset the
+          loglet in between and the add landed after free_len_ was zeroed. Both move before the
+          store.
 
   - id: protocol
     focus: >-
