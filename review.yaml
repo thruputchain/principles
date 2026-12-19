@@ -144,6 +144,34 @@ passes:
           make_item_key returned std::optional<ItemKey> for wire keys with no stored item, and
           get_next_retrocausal_queue_block handled such a key; the executor never sends one, so both
           go.
+      - id: errors-distinguish-what-callers-handle
+        languages: [rust]
+        rule: >-
+          An error enum has a variant only for a case some caller handles differently. Cases every
+          caller treats alike (passes up with ?, logs, prints at exit, ends in a panic) are one case,
+          however different their causes, and an enum no caller matches on should not exist. Use a
+          thiserror enum when the caller must decide, an opaque anyhow::Error with .context() when
+          it only reports, and an enum with one variant that holds the opaque cause when it does
+          both. Where the error must be Clone, as the output of a shared future, hold the cause as
+          Arc<anyhow::Error> or Arc<dyn Error + Send + Sync>.
+        example: >-
+          thruputchain/coordinator#193: six pool error enums with the same NotFound and IO variants
+          became one PoolError, and backend's five startup error enums, which nothing matched on,
+          became one. baton's ValidateDisconnected names four components that can fail, though no
+          caller matches on it and every path through it ends in the same critical!.
+      - id: report-errors-once
+        languages: [rust]
+        rule: >-
+          Attach context as an error propagates, and report it once, where it is handled, with its
+          whole chain of sources. Don't log a cause and return a bare error in its place, and don't
+          both log an error and return it: in a busy log the two lines end up far apart, or twice. A
+          thiserror variant either marks the error it wraps #[source] or #[from], or puts it in its
+          message, never both, and the code that handles the error prints the chain.
+        example: >-
+          thruputchain/coordinator#193: 47 messages put in the {0} that their #[source] also
+          returned, so the coordinator printed each cause up to four times when it exited. Once they
+          stopped, baton's critical! for a failed commit printed only "the backend's commit failed"
+          until it printed the chain.
       - id: no-sentinels
         rule: >-
           No sentinel values standing in for "none", "default" or a different condition, where an
