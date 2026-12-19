@@ -141,6 +141,14 @@ passes:
         example: >-
           thruputchain/coordinator#181: the validate tests in fulfill/src/service.rs went through
           Untrusted::validate and CallerCheck alone, so they belong in tests/.
+      - id: use-what-exists
+        rule: >-
+          No hand-rolled version of something the codebase already provides: an allocator, a scope
+          guard, a job scope, a lock wrapper. Use the existing one, and say where it lives.
+        example: >-
+          thruputchain/hogd#5113: a new allocator where the merkle trie's per-thread bump allocator
+          already does the job. thruputchain/hogd#5212: a hand-rolled defer for a case base/ has a
+          job scope object for, and a second hand-rolled defer beside it.
 
   - id: api
     model: sonnet
@@ -285,20 +293,27 @@ passes:
         languages: [cpp]
         rule: No sanitizer workarounds in production code.
       - id: fail-stop
-        languages: [cpp]
+        languages: [cpp, rust]
         rule: >-
           An internal invariant that nothing catches is a CHECK, not a throw or an error return: we
           fail stop. Do not silently handle errors (like OOM or data corruption) that cannot occur
-          under normal operation.
-        example: >-
-          thruputchain/hogd#5182: insert_outbound_message returned SystemError{Unrecoverable} when an
-          outbound queue key held an unexpected item, though only that method writes one; it is now
-          CHECK_PTR(item_view->get<UnmodifiedItem>()).
+          under normal operation. A state only a bug could produce gets no benign stand-in either:
+          no empty success, no not-found, no default value. Delete the branch, or CHECK it
+          (critical! in Rust); where the bad state arrives over an internal RPC, return the error
+          that names the caller's bug.
         except: >-
-          A state a peer, client or gateway caller can produce. Validate it at the edge and reject it
-          with an error: a CHECK it can reach is a remote crash. In thruputchain/hogd#3757 a missing
-          HogDB entry for an authenticated tx stays a recoverable outcome, since standalone pubkey
-          auth is valid without an on-chain entry.
+          A state a peer, client or gateway caller can produce. Validate it at the edge and reject
+          it with an error: a CHECK it can reach is a remote crash. In thruputchain/hogd#3757 a
+          missing HogDB entry for an authenticated tx stays a recoverable outcome, since standalone
+          pubkey auth is valid without an on-chain entry.
+        example: >-
+          thruputchain/hogd#5182: insert_outbound_message returned SystemError{Unrecoverable} when
+          an outbound queue key held an unexpected item, though only that method writes one; it is
+          now CHECK_PTR(item_view->get<UnmodifiedItem>()). thruputchain/coordinator#59: a guard
+          returned Ok(Vec::new()) for a negative block height its own comment said callers reject at
+          ingress. thruputchain/hogd#5029: get_snapshot_item answered kRPCNotFound for an outbox key
+          nothing ever stores, so a buggy executor looked like an empty read;
+          kExecutorInvalidBehavior says it.
       - id: validate-once
         rule: >-
           Validate once, at the boundary that owns the check. Downstream code asserts or trusts. Do
@@ -360,6 +375,17 @@ passes:
           thruputchain/hogd#5132: the cache-miss and full-buffer paths started the lookup and the
           flush before allocating the slow-path coroutine; starting them inside it also drops a copy
           of the event and the transaction.
+      - id: finish-before-publishing
+        languages: [cpp]
+        rule: >-
+          Do the reads and counter updates an object needs before the store that hands it off: a
+          tombstone, a release store, an unlock. After that store another thread may reclaim or
+          reset it, and the late update lands on someone else's state.
+        example: >-
+          thruputchain/hogd#4892: Loglet::free() stored the tombstone, then read item->total_bytes()
+          and bumped free_len_; a compaction worker skips tombstoned items, so it could reset the
+          loglet in between and the add landed after free_len_ was zeroed. Both move before the
+          store.
 
   - id: protocol
     focus: >-
