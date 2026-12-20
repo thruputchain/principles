@@ -90,10 +90,13 @@ passes:
       - id: new-types-earn-their-place
         rule: >-
           A new type, enum value or layer needs a job that an existing one, or a plain value, can't
-          do. Ask whether it is needed at all.
+          do. Ask whether it is needed at all. A property of an existing type (a bound, a length)
+          becomes a parameter on it, not a second type wrapped around it.
         example: >-
-          thruputchain/hogd#5182: "Do we even need this?" on OutboundQueueItem, a new item view class
-          and ItemViewType that holds one uint32_t.
+          thruputchain/hogd#5182: "Do we even need this?" on OutboundQueueItem, a new item view
+          class and ItemViewType that holds one uint32_t. thruputchain/thruput-protocol#318: a
+          second add-on type carried a string's bound; the bound became a max_len on String itself,
+          as StringM and BytesM already keep theirs.
       - id: no-special-cases-in-shared-paths
         rule: >-
           No special cases in shared paths: a branch for one syscall, caller or test in generic code,
