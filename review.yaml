@@ -386,6 +386,14 @@ passes:
           and bumped free_len_; a compaction worker skips tombstoned items, so it could reset the
           loglet in between and the add landed after free_len_ was zeroed. Both move before the
           store.
+      - id: braces-on-every-body
+        languages: [cpp]
+        rule: >-
+          Every if, else, for and while body is a braced block, never a bare statement on the next
+          line. clang-format will not add the braces, so flag the body that lacks them.
+        example: >-
+          thruputchain/hogd#5181: three single-statement if bodies in metrics/health.cc, each asked
+          for braces.
 
   - id: protocol
     focus: >-
