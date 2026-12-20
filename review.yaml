@@ -288,6 +288,20 @@ passes:
           thruputchain/hogd#5102: free_snapshot_caches_lock_ beside free_snapshot_caches_, with
           three lines on why it is its own std::mutex. thruputchain/hogd#4870: published_tip_mutex_
           beside published_tip_, read through a published_tip() accessor.
+      - id: own-dont-lock
+        languages: [rust]
+        rule: >-
+          No lock around a value only one task ever uses, such as a channel receiver, a stream or a
+          JoinHandle, just so it can be reached through &self. Hand the value to that task once, from
+          the constructor or into the spawn, so the task owns it. And no tokio::sync::Mutex where
+          nothing awaits while the guard is held: a synchronous mutex does.
+        except: >-
+          A lock that several tasks really contend on, or an async lock held across an await on
+          purpose to serialize async work.
+        example: >-
+          thruputchain/coordinator#250: TransmissionReceiver kept its mpsc::Receiver in a tokio Mutex
+          and held the guard across recv().await, though only the bridge's receive task ever
+          received; the constructor now hands the receiver out and that task owns it.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
