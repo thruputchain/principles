@@ -280,6 +280,14 @@ passes:
           thruputchain/hogd#5102: free_snapshot_caches_lock_ beside free_snapshot_caches_, with
           three lines on why it is its own std::mutex. thruputchain/hogd#4870: published_tip_mutex_
           beside published_tip_, read through a published_tip() accessor.
+      - id: parallel-types-change-together
+        rule: >-
+          Parallel types and paths change together. Where two of them mirror each other (String and
+          Bytes, a getter and its setter, the two sides of one wire format), a parameter, bound or
+          behavior added to one is added to the other in the same change. Name the one left behind.
+        example: >-
+          thruputchain/thruput-protocol#318: a max_len bound went on String alone; Bytes, which
+          lowers to Vector(U8, max_len), had to take it the same way.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
