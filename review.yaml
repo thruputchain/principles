@@ -149,6 +149,14 @@ passes:
           thruputchain/hogd#5113: a new allocator where the merkle trie's per-thread bump allocator
           already does the job. thruputchain/hogd#5212: a hand-rolled defer for a case base/ has a
           job scope object for, and a second hand-rolled defer beside it.
+      - id: no-lint-workarounds
+        rule: >-
+          No code added to satisfy a linter: a sort, a copy or a fallback branch that exists only
+          because clippy or a static check objected. Keep the direct code, and where the lint doubts
+          an invariant, assert it (assert!, CHECK) or silence the lint at that spot.
+        example: >-
+          thruputchain/coordinator#174: a sort added so clippy would accept indexing a vector the
+          code had just allocated; the indexing stays, with an assert! at most.
 
   - id: api
     model: sonnet
