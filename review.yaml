@@ -38,6 +38,11 @@ passes:
           Except in extreme circumstances, no new comment is more than a couple of lines long. Small
           changes probably need no comment at all, unless there is an extremely subtle invariant to
           maintain. Correcting or touching an existing comment does not make it longer.
+        except: >-
+          A constraint on callers that a public function can't check itself. Ask for it to be
+          shorter, not gone, and leave it alone at three lines. In thruputchain/coordinator#259,
+          the doc on follow_standalone_retention says when older blocks are still needed; it was
+          tightened to two lines and kept the constraint.
         example: >-
           thruputchain/hogd#5182: a six-line test file header and five-line preambles on tests, each
           cut to a line or two saying what the file or test checks.
@@ -121,6 +126,11 @@ passes:
           instead of behavior. A test of an error checks the cause it is about, by its type where
           it has one, or a short fragment of the one message it is about, not a whole chain of
           messages that other code owns.
+        except: >-
+          A test that compares raw state as opaque bytes, without decoding it, because reading it
+          through the API would change it. In thruputchain/coordinator#259, a restart test compares
+          the retention marker's bytes before and after the last restart, since opening the store
+          to ask for its floor would finish an interrupted sweep.
         example: >-
           thruputchain/coordinator#193: a second test walked an error's sources by hand and
           restated the messages the test above it asserted, and a should_panic pinned three
