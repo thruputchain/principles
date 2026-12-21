@@ -1,0 +1,6 @@
+{
+  "name": "milo-review",
+  "description": "Review your own change against thruputchain/principles before you push, the way Milo will, and hold back pushes in the repositories Milo reviews until you have.",
+  "author": { "name": "thruputchain" },
+  "repository": "https://github.com/thruputchain/principles"
+}

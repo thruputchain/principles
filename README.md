@@ -53,6 +53,46 @@ then `check.ts` in a pull request of its own. A pull request's `review.yaml` mus
 come in with a checker that accepts it. Milo's CI also checks, daily, that `check.ts` agrees with
 Milo's rules and that Milo reads `review.yaml` on `main`.
 
+## Reviewing before you push
+
+[`milo-review`](milo-review) has agents review their own change against `review.yaml`, the
+way Milo will, before they push it. Its skill reads `review.yaml` from `main`, runs each pass
+that applies to the changed files, checks the findings, fixes them, and records the reviewed
+commit in the git dir's `milo-reviewed`.
+
+**Claude Code.** Install the plugin from this repository:
+
+```
+/plugin install milo-review --marketplace thruputchain/principles
+```
+
+To load it in every session, cloud sessions included, add this to `~/.claude/settings.json` or a
+repository's `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "thruputchain-principles": { "source": { "source": "github", "repo": "thruputchain/principles" } }
+  },
+  "enabledPlugins": { "milo-review@thruputchain-principles": true }
+}
+```
+
+The plugin also stops `git push` and `gh pr create` in a repository listed under `repos` until
+`milo-reviewed` names a commit with the same content as HEAD, and tells Claude to run the skill.
+Elsewhere it does nothing. It reads `repos` from `main` at most once an hour, keeps using its last
+copy when it can't, and blocks nothing until it has one. Run the push as a command of its own:
+one that also commits, merges or pulls first is blocked, since the commit it pushes isn't made yet.
+
+**Codex.** From a clone of this repository, link the skill into `~/.codex/skills` (or
+`$CODEX_HOME`) and add a line to `~/.codex/AGENTS.md` that asks Codex to use it before pushing:
+
+```bash
+milo-review/codex/install.sh
+```
+
+Codex gets the reminder but not the gate. `git pull` keeps the skill current.
+
 ## Proposals from comments
 
 Once a day, when people have left new comments on pull requests in the repositories listed

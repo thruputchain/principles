@@ -1,0 +1,16 @@
+{
+  "name": "thruputchain-principles",
+  "owner": {
+    "name": "thruputchain"
+  },
+  "metadata": {
+    "description": "Plugins for working to thruputchain's review principles."
+  },
+  "plugins": [
+    {
+      "name": "milo-review",
+      "source": "./milo-review",
+      "description": "Review your own change against review.yaml before you push, the way Milo will."
+    }
+  ]
+}
