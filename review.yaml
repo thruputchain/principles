@@ -358,7 +358,7 @@ passes:
         rule: >-
           No obvious avoidable deep copies, and no looking up again what was just found or inserted.
           That includes a representation callers must memcpy out of to use: store the value in the
-          form the code reads. Where the source outlives the use, collect pointers, not copies.
+          form the code reads. Where the source outlives the use and does not itself move, collect pointers, not copies.
         example: >-
           thruputchain/hogd#5150: an age miss read the balance again to tell unfunded from corrupt,
           though startup reconciliation already rules out a balance without an age; a miss now means
