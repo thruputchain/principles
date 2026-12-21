@@ -47,7 +47,11 @@ npm ci && npm run check
 ```
 
 CI runs the same check. Milo validates the file with the same rules
-(`src/principles.ts` in milothemarmot), so a change to the format changes both.
+(`src/principles.ts` in milothemarmot), so a change to the format changes both: Milo's first,
+then `check.ts` in a pull request of its own. A pull request's `review.yaml` must also pass
+`main`'s `check.ts`, and one that changes both files fails, so a field Milo doesn't read can't
+come in with a checker that accepts it. Milo's CI also checks, daily, that `check.ts` agrees with
+Milo's rules and that Milo reads `review.yaml` on `main`.
 
 ## Proposals from comments
 
