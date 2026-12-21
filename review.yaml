@@ -364,17 +364,21 @@ passes:
           thruputchain/hogd#4871: with a second record already buffered, the reader skipped the
           descriptor check, so a call reached its handler after the descriptor was poisoned.
       - id: coroutines-suspend
-        languages: [cpp]
+        languages: [cpp, rust]
         rule: >-
           No coroutines that never suspend: a function returning Async or MaybeAsync with no
           co_await on any path, or a wrapper whose body is only `co_return co_await f(...)`. Make it
-          a plain function or return the awaitable.
+          a plain function or return the awaitable. In Rust, no `async fn` with no `.await` on any
+          path, such as one left behind when a tokio lock became a sync one: make it a plain `fn`,
+          and drop the `.await` at its callers.
         except: >-
           A wrapper whose awaitable refers to its own locals or parameters: the coroutine frame keeps
-          them alive, and returning the awaitable would leave it dangling.
+          them alive, and returning the awaitable would leave it dangling. In Rust, an `async fn`
+          that implements a trait method declared async.
         example: >-
           thruputchain/hogd#5182: try_invoke_sender builds a local CopyableInvokeInputs and co_awaits
-          kInvoke on it, so it stays a coroutine.
+          kInvoke on it, so it stays a coroutine. thruputchain/coordinator#253: num_partial and
+          get_partial stayed `async fn` after the partials map became a sync mutex.
       - id: no-avoidable-copies
         languages: [cpp, rust]
         rule: >-
