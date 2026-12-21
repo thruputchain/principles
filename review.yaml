@@ -368,18 +368,21 @@ passes:
         rule: >-
           No coroutines that never suspend: a function returning Async or MaybeAsync with no
           co_await on any path, or a wrapper whose body is only `co_return co_await f(...)`. Make it
-          a plain function or return the awaitable. In Rust, clippy's unused_async catches an
-          `async fn` with no `.await` on any path, except one that its own crate imports by name
-          with `use`, which it skips: flag that one, and make it a plain `fn`.
+          a plain function or return the awaitable. In Rust, clippy's unused_async catches an `async
+          fn` with no `.await` on any path, except one that its own crate imports by name with
+          `use`, and one that is part of the crate's public API, which it skips as exported surface:
+          flag those, and make them plain `fn`.
         except: >-
-          A wrapper whose awaitable refers to its own locals or parameters: the coroutine frame keeps
-          them alive, and returning the awaitable would leave it dangling. In Rust, an `async fn`
-          that implements a trait method declared async.
+          A wrapper whose awaitable refers to its own locals or parameters: the coroutine frame
+          keeps them alive, and returning the awaitable would leave it dangling. In Rust, an `async
+          fn` that implements a trait method declared async.
         example: >-
-          thruputchain/hogd#5182: try_invoke_sender builds a local CopyableInvokeInputs and co_awaits
-          kInvoke on it, so it stays a coroutine. thruputchain/coordinator#254: the scheduler's
-          chain::value_of stopped awaiting once proposal_txs_hash became sync, and clippy passed it
-          because network.rs imports it with `use crate::chain::{self, value_of}`.
+          thruputchain/hogd#5182: try_invoke_sender builds a local CopyableInvokeInputs and
+          co_awaits kInvoke on it, so it stays a coroutine. thruputchain/coordinator#254: the
+          scheduler's chain::value_of stopped awaiting once proposal_txs_hash became sync, and
+          clippy passed it because network.rs imports it with `use crate::chain::{self, value_of}`.
+          thruputchain/coordinator#253: TransmissionReceiver::num_partial stayed `pub async fn`
+          after partial became a synchronous Mutex, and clippy skipped it as public API.
       - id: no-avoidable-copies
         languages: [cpp, rust]
         rule: >-
