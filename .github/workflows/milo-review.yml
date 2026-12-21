@@ -1,0 +1,13 @@
+name: milo-review
+on:
+  push:
+    paths: [milo-review/**, .claude-plugin/**, .github/workflows/milo-review.yml]
+  pull_request:
+    paths: [milo-review/**, .claude-plugin/**, .github/workflows/milo-review.yml]
+jobs:
+  push-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck milo-review/hooks/*.sh milo-review/codex/install.sh
+      - run: milo-review/hooks/test-push-gate.sh
