@@ -7,9 +7,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run check
+      # check.ts copies the rules Milo reads review.yaml with, so a PR can't loosen the rules that
+      # judge it: its review.yaml must also pass main's check.ts, and it can't change both files.
+      - name: Check with the base branch's rules
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE"...HEAD)
+          if grep -qx check.ts <<<"$changed" && grep -qx review.yaml <<<"$changed"; then
+            echo "::error file=check.ts::Change check.ts in a PR of its own, after Milo's src/principles.ts (groundhogchain/milothemarmot) accepts the new format; then review.yaml."
+            exit 1
+          fi
+          git show "$BASE:check.ts" > base-check.ts
+          npx tsx base-check.ts review.yaml
