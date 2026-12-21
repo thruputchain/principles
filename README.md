@@ -80,8 +80,9 @@ repository's `.claude/settings.json`:
 
 The plugin also stops `git push` and `gh pr create` in a repository listed under `repos` until
 `milo-reviewed` names a commit with the same content as HEAD, and tells Claude to run the skill.
-Elsewhere it does nothing. It reads `repos` from `main` at most once an hour, and blocks nothing
-when it can't.
+Elsewhere it does nothing. It reads `repos` from `main` at most once an hour, keeps using its last
+copy when it can't, and blocks nothing until it has one. Run the push as a command of its own:
+one that also commits, merges or pulls first is blocked, since the commit it pushes isn't made yet.
 
 **Codex.** From a clone of this repository, link the skill into `~/.codex/skills` (or
 `$CODEX_HOME`) and add a line to `~/.codex/AGENTS.md` that asks Codex to use it before pushing:

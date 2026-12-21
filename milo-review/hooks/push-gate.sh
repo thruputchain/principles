@@ -42,12 +42,14 @@ fi
 url=$(git -C "$dir" remote get-url origin 2>/dev/null) || exit 0
 repo=$(printf '%s' "$url" | sed -E 's#(\.git)?/*$##; s#^.*[:/]([^/:]+/[^/:]+)$#\1#' | tr '[:upper:]' '[:lower:]')
 
-# review.yaml's repos, from a copy at most an hour old. Without one, nothing is blocked.
+# review.yaml's repos, refreshed once an hour; an older copy stands in when the download fails.
+# With no copy at all, nothing is blocked.
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/milo-review/review.yaml
-if [ -z "$(find "$cache" -mmin -60 2>/dev/null)" ]; then
-  mkdir -p "$(dirname "$cache")" 2>/dev/null
+if [ -z "$(find "$cache" -mmin -60 2>/dev/null)" ] && mkdir -p "$(dirname "$cache")" 2>/dev/null &&
+  tmp=$(mktemp "$cache.XXXXXX" 2>/dev/null); then
   curl -fsSL --max-time 10 https://raw.githubusercontent.com/thruputchain/principles/main/review.yaml \
-    -o "$cache.tmp" 2>/dev/null && mv -f "$cache.tmp" "$cache"
+    -o "$tmp" 2>/dev/null && mv -f "$tmp" "$cache"
+  rm -f "$tmp"
 fi
 [ -s "$cache" ] || exit 0
 awk '
@@ -64,6 +66,15 @@ awk '
     print tolower($0)
   }
 ' "$cache" | grep -qxF "$repo" || exit 0
+
+# Git commands before the push in the same command can make commits this check never sees.
+if printf '%s' "$cmd" | grep -Eq '(^|[;&|(]|[[:space:]])git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+(commit|merge|pull|rebase|cherry-pick|revert|am|reset)([[:space:]]|$)'; then
+  cat >&2 <<EOF
+Milo reviews $repo against thruputchain/principles, and this command can make commits before it
+pushes, which this check can't see. Run the push, or gh pr create, as a command of its own.
+EOF
+  exit 2
+fi
 
 gitdir=$(git -C "$dir" rev-parse --absolute-git-dir 2>/dev/null) || exit 0
 reviewed=$(head -c 100 "$gitdir/milo-reviewed" 2>/dev/null | tr -d '[:space:]')

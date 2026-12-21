@@ -43,11 +43,20 @@ git -C "$tmp/hogd" rev-parse HEAD >"$(git -C "$tmp/hogd" rev-parse --absolute-gi
 expect 0 "$tmp/hogd" 'git push' 'lets a reviewed HEAD push'
 git -C "$tmp/hogd" -c user.name=t -c user.email=t@example.com commit -q --allow-empty --amend -m reworded
 expect 0 "$tmp/hogd" 'git push' 'lets a HEAD with the reviewed content push'
+expect 2 "$tmp/hogd" 'git add . && git commit -m more && git push' 'blocks a commit and push in one command'
+expect 2 "$tmp/hogd" 'git pull --rebase; gh pr create --fill' 'blocks a pull and gh pr create in one command'
 echo change >"$tmp/hogd/file"
 git -C "$tmp/hogd" add file
 git -C "$tmp/hogd" -c user.name=t -c user.email=t@example.com commit -q -m two
 expect 2 "$tmp/hogd" 'git push' 'blocks again after a new commit'
 
+# A stale copy still counts when the download fails, here through a proxy that refuses it.
+touch -d '2 hours ago' "$XDG_CACHE_HOME/milo-review/review.yaml"
+https_proxy=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 \
+  expect 2 "$tmp/hogd" 'git push' 'uses a stale copy when the download fails'
+[ -z "$(find "$XDG_CACHE_HOME/milo-review" -name 'review.yaml' -mmin -60)" ] ||
+  { echo 'FAIL the download was meant to fail'; failed=1; }
+[ "$(ls "$XDG_CACHE_HOME/milo-review")" = review.yaml ] || { echo 'FAIL left a temporary file'; failed=1; }
 rm "$XDG_CACHE_HOME/milo-review/review.yaml"
 printf 'repos: [thruputchain/hogd, "thruputchain/coordinator"]\n' >"$XDG_CACHE_HOME/milo-review/review.yaml"
 expect 2 "$tmp/coordinator" 'git push' 'reads a flow-style repos list'

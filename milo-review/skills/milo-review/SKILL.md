@@ -25,7 +25,10 @@ you were asked to review it anyway.
 
 The base is the pull request's base branch, or else origin's default branch
 (`git symbolic-ref --short refs/remotes/origin/HEAD`). Fetch it, then take
-`git diff $(git merge-base <base> HEAD)`: the commits and anything not committed yet.
+`git diff $(git merge-base <base> HEAD)`: the commits and the changes to tracked files not
+committed yet. New files you haven't committed don't show there: list them with
+`git ls-files --others --exclude-standard`, and review each one that belongs to the change as
+wholly added.
 
 If `$(git rev-parse --absolute-git-dir)/milo-reviewed` names a commit that is an ancestor of
 HEAD, everything up to it was already reviewed. Read the whole change for context, but only flag
