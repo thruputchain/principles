@@ -167,6 +167,15 @@ passes:
         example: >-
           thruputchain/coordinator#174: a sort added so clippy would accept indexing a vector the
           code had just allocated; the indexing stays, with an assert! at most.
+      - id: no-redundant-drop
+        languages: [rust]
+        rule: >-
+          No explicit drop of a guard whose scope ends right after it: let it fall out of scope, and
+          delete the drop. Keep one only where the code that follows must run with the lock
+          released.
+        example: >-
+          thruputchain/coordinator#249: two drop(state) calls added in valuepool's store, one of
+          them where state goes out of scope on the next line.
 
   - id: api
     model: sonnet
