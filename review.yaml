@@ -466,7 +466,13 @@ passes:
         languages: [xdr]
         rule: >-
           A list has a canonical order, so each value has one encoding: a set is a strictly
-          ascending list, checked in one pass.
+          ascending list, checked in one pass. Where a comment names an order, it says what that
+          order binds, so an implementation knows what it must preserve.
         except: >-
           A list whose comment says its order is deliberately unspecified, as StorageDeltaBatch's
           between the executor and the DB is, randomized to catch ordering bugs.
+        example: >-
+          thruputchain/thruput-protocol#339: a procedure's doc said to execute the supplied
+          transactions in order, without saying whether the results must match execution in input
+          order or only be returned in it; hogd executes chunks concurrently and assembles results
+          in input order.
