@@ -312,6 +312,17 @@ passes:
           thruputchain/coordinator#250: TransmissionReceiver kept its mpsc::Receiver in a tokio Mutex
           and held the guard across recv().await, though only the bridge's receive task ever
           received; the constructor now hands the receiver out and that task owns it.
+      - id: positions-use-block-height
+        languages: [rust]
+        rule: >-
+          A chain position is a BlockHeight, not a bare integer: take and store the domain type, and
+          convert only where arithmetic or the wire forces it. A bare i64 is for a signed distance
+          between two heights, a NonZeroU64 for a positive configured count.
+        example: >-
+          thruputchain/coordinator#259: follow_standalone_retention carried the first height to keep
+          as an i64, passed it to can_advance that way and wrapped it in BlockHeight::from_blocks at
+          the call to retire; the height is a BlockHeight throughout, while keep stays a NonZeroU64
+          count.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
