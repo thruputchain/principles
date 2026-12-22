@@ -40,9 +40,12 @@ passes:
           maintain. Correcting or touching an existing comment does not make it longer.
         except: >-
           A constraint on callers that a public function can't check itself. Ask for it to be
-          shorter, not gone, and leave it alone at three lines. In thruputchain/coordinator#259,
-          the doc on follow_standalone_retention says when older blocks are still needed; it was
-          tightened to two lines and kept the constraint.
+          shorter, not gone, and leave it alone at three lines. In thruputchain/coordinator#259, the
+          doc on follow_standalone_retention says when older blocks are still needed; it was
+          tightened to two lines and kept the constraint. An existing comment of a line or two that
+          says what the code does also stays: where a PR deletes one, say to keep it. In
+          thruputchain/hogd#5244, two lines on ChangeSet::close saying each thread computes its hash
+          delta inline and close merges them were cut, and went back.
         example: >-
           thruputchain/hogd#5182: a six-line test file header and five-line preambles on tests, each
           cut to a line or two saying what the file or test checks.
