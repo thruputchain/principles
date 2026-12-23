@@ -102,8 +102,12 @@ passes:
           and ItemViewType that holds one uint32_t.
       - id: no-special-cases-in-shared-paths
         rule: >-
-          No special cases in shared paths: a branch for one syscall, caller or test in generic code,
-          or a workaround for a problem that lives elsewhere.
+          No special cases in shared paths: a branch for one syscall, caller or test in generic
+          code, or a workaround for a problem that lives elsewhere.
+        example: >-
+          thruputchain/hogd#5248: schedulercoord_validate_block rejected extra segment tokens and
+          nondeterministic data when block_height == 1, a branch for one height in the path every
+          validation takes.
       - id: define-once
         rule: >-
           The same constant, bound or helper is defined once. That includes a test that redefines a
