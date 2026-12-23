@@ -63,6 +63,17 @@ passes:
         rule: The word "load-bearing" is not allowed anywhere.
       - id: no-em-dashes
         rule: Em-dashes are not allowed.
+      - id: keep-existing-comments
+        languages: [cpp, rust, go, ts, python, shell, xdr]
+        rule: >-
+          Flag a comment the PR deletes that says what the code does or why it is the way it is: ask
+          for it back. The limits on length and on history are for comments a PR adds; one already
+          in the tree stays, even at four lines, even where it names the bug it is a regression for.
+        example: >-
+          thruputchain/hogd#5244: two lines on ChangeSet::close saying each thread computes its hash
+          delta inline and close merges them. thruputchain/hogd#5259: the note on WorkerPool's drain
+          guard saying draining must run while unwinding, and four lines on a perthread_arc test
+          naming the teardown use-after-free it is a regression for.
 
   - id: scope
     model: sonnet
