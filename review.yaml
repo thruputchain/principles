@@ -9,6 +9,7 @@ repos:
   - thruputchain/coordinator
   - thruputchain/hogd
   - thruputchain/thruput-protocol
+  - thruputchain/xdrs
 
 # The model for every call of a review, in place of the model on Milo's dashboard. A pass can
 # name its own; the last call, which checks the passes' candidates, always uses this one.
