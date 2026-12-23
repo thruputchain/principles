@@ -154,12 +154,15 @@ passes:
           Untrusted::validate and CallerCheck alone, so they belong in tests/.
       - id: use-what-exists
         rule: >-
-          No hand-rolled version of something the codebase already provides: an allocator, a scope
-          guard, a job scope, a lock wrapper. Use the existing one, and say where it lives.
+          No hand-rolled version of something the codebase or the standard library already provides:
+          an allocator, a scope guard, a job scope, a lock wrapper, a cross-platform path or string
+          type. Use the existing one, and say where it lives.
         example: >-
           thruputchain/hogd#5113: a new allocator where the merkle trie's per-thread bump allocator
           already does the job. thruputchain/hogd#5212: a hand-rolled defer for a case base/ has a
-          job scope object for, and a second hand-rolled defer beside it.
+          job scope object for, and a second hand-rolled defer beside it. thruputchain/hogd#5204:
+          path_from_cstr built a Path behind #[cfg(unix)] with a UTF-8 fallback, though OsStr is the
+          cross-platform type already.
       - id: no-lint-workarounds
         rule: >-
           No code added to satisfy a linter: a sort, a copy or a fallback branch that exists only
