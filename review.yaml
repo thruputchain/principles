@@ -168,6 +168,8 @@ passes:
         example: >-
           thruputchain/coordinator#174: a sort added so clippy would accept indexing a vector the
           code had just allocated; the indexing stays, with an assert! at most.
+          thruputchain/xdrs#406: expect(&format!(...)) became unwrap_or_else(|err| panic!(...)) for
+          a lint; expect() is the natural call and stays, with the lint silenced at that spot.
       - id: tests-keep-what-they-caught
         rule: >-
           A test rewrite keeps every case the old test caught (unless there is a deliberate, explicit behavior
