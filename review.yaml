@@ -474,16 +474,17 @@ passes:
       - id: mark-peer-types-untrusted
         languages: [xdr]
         rule: >-
-          A type one validator sends another is marked `// #[rust(untrusted)]` when the receiver has
+          A type one validator sends another (or receives from any untrusted source)
+          is marked `// #[rust(untrusted)]` when the receiver has
           to check it against its request, its sender, a signature or a hash. That covers replies as
           well as requests, and types decoded from the bytes of a peer's message, such as a
           multiplex arm. The Rust bindings then give it up only through its check. Unmarked, it
           decodes as a plain value, and nothing makes the caller check it.
         except: >-
-          A type with nothing of its own to check: its fields are already marked, as RepairedSlot's
-          envelopes are, or the only check would be of its format. A type a node also reads back
+          A type with nothing of its own to check: its fields are already marked,
+          or the only check would be of its format. A type a node also reads back
           from its own store may stay plain if peers send it inside a marked struct, as
-          DisseminatedBasis holds a ConsensusBasis.
+          DisseminatedBasis holds a ConsensusBasis (side effect of a limitation of xdr-codegen).
         example: >-
           thruputchain/thruput-protocol#343: RepairedProposal was unmarked, so the coordinator
           compared a repaired basis's hash and never the height it had asked for (coordinator#51).
