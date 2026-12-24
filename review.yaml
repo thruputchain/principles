@@ -74,6 +74,9 @@ passes:
         rule: >-
           No changes outside the PR's purpose: drive-by refactors, moved code or renames inside a
           fix. Ask for the smallest diff from main.
+        example: >-
+          thruputchain/hogd#5256: giving the contract refcount map a no-destructor path was the
+          point, but the diff went well past what that needed.
       - id: no-surface-for-tests-or-one-caller
         rule: >-
           No production surface that exists for tests, for one caller, or for no caller at all: test
