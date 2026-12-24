@@ -474,19 +474,19 @@ passes:
       - id: mark-peer-types-untrusted
         languages: [xdr]
         rule: >-
-          What one validator sends another is marked `// #[rust(untrusted)]`: each argument and
-          result of a procedure validators call on each other, replies as well as requests, and each
-          type decoded from the bytes of a peer's message, such as a multiplex arm. The Rust
-          bindings then give it up only through its check. Unmarked, it decodes as a plain value,
-          and nothing makes the caller check it.
+          A type one validator sends another is marked `// #[rust(untrusted)]` when the receiver has
+          to check it against its request, its sender, a signature or a hash. That covers replies as
+          well as requests, and types decoded from the bytes of a peer's message, such as a
+          multiplex arm. The Rust bindings then give it up only through its check. Unmarked, it
+          decodes as a plain value, and nothing makes the caller check it.
         except: >-
-          A type that holds only fields already marked, or one that only our own daemons send each
-          other. A type a node also reads back from its own store may stay plain if peers send it
-          inside a marked struct, as DisseminatedBasis holds a ConsensusBasis.
+          A type with nothing of its own to check: its fields are already marked, as RepairedSlot's
+          envelopes are, or the only check would be of its format. A type a node also reads back
+          from its own store may stay plain if peers send it inside a marked struct, as
+          DisseminatedBasis holds a ConsensusBasis.
         example: >-
-          thruputchain/thruput-protocol#343: RepairedProposal and the other repair replies were
-          unmarked, so the coordinator compared a repaired basis's hash and never the height it had
-          asked for (coordinator#51).
+          thruputchain/thruput-protocol#343: RepairedProposal was unmarked, so the coordinator
+          compared a repaired basis's hash and never the height it had asked for (coordinator#51).
       - id: bounded-untrusted-input
         languages: [xdr]
         rule: >-
