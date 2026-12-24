@@ -455,6 +455,17 @@ passes:
           and bumped free_len_; a compaction worker skips tombstoned items, so it could reset the
           loglet in between and the add landed after free_len_ was zeroed. Both move before the
           store.
+      - id: unsafe-holds-its-invariants
+        languages: [rust]
+        rule: >-
+          Unsafe code that builds a value from raw parts holds that type's invariants for every
+          input its signature allows, zero-sized element types and maximum lengths included. An
+          assertion that runs after the construction is too late: handle the input before it, and
+          ask for a test at that boundary.
+        example: >-
+          thruputchain/xdrs#417: vec_from_static wrote a static slice's length into Vec's capacity
+          word, so a slice of 1 << 31 zero-sized elements built a capacity past isize::MAX on a
+          32-bit target before the layout assertions ran.
 
   - id: protocol
     focus: >-
