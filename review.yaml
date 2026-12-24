@@ -170,7 +170,8 @@ passes:
           code had just allocated; the indexing stays, with an assert! at most.
       - id: tests-keep-what-they-caught
         rule: >-
-          A test rewrite keeps every case the old test caught. When a PR merges, moves or
+          A test rewrite keeps every case the old test caught (unless there is a deliberate, explicit behavior
+          change as part of the PR).  When a PR merges, moves or
           re-fixtures tests, flag each assertion or fixture expectation the diff drops, name the
           regression that would now pass, and ask for a case that catches it again. A check that
           survives only in a test ignored by default, or one that needs an external binary, has left
@@ -180,9 +181,7 @@ passes:
           lookup expectations, so a second caller that rebuilt ancestry and only then joined through
           basis_validations would still pass. #231: a merged backend test bound its losing proposal
           before the commit, dropping the case where a pruned block is still recorded at parent
-          resolution. #238: the role, process_name and protocol_token assertions on the operator
-          ready reply were left to a test ignored by default. #221: the test that no height follows
-          i64::MAX went away with no replacement.
+          resolution. #221: the test that no height follows i64::MAX went away with no replacement.
 
   - id: api
     model: sonnet
