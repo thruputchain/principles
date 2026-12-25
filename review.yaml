@@ -374,16 +374,18 @@ passes:
           kExecutorInvalidBehavior says it.
       - id: validate-once
         rule: >-
-          Validate once, at the boundary that owns the check. Downstream code asserts or trusts. Do
-          not re-verify, re-sort or recompute what consensus agreed on or what its producer checked.
+          Validate once, at the boundary that owns the check, and put the check where every path
+          crosses it: one moved into a single caller leaves the other entry points unchecked.
+          Downstream code asserts or trusts. Do not re-verify, re-sort or recompute what consensus
+          agreed on or what its producer checked.
         except: >-
           State read back from disk after a restart: validate it once on recovery.
         example: >-
           thruputchain/hogd#3500: event commit sorted and re-hashed the proposal's transactions,
           though the ConsensusValue passed to commit() already binds the event hash; both are gone.
-          thruputchain/hogd#5201: indexer payload validation checked that each outbound message
-          sorted above the one before, though recomputing the outbound tree and comparing its root
-          already settles the set.
+          thruputchain/coordinator#85: validate_transmission_header moved up into StreamReceiver, so
+          a direct StreamProcessor::on_receive with a zero sheaf count reached the chunk layout and
+          divided by zero; the check belongs in chunk_layout, which both paths call.
       - id: drain-started-async
         languages: [cpp]
         rule: >-
