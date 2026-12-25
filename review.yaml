@@ -41,9 +41,12 @@ passes:
           maintain. Correcting or touching an existing comment does not make it longer.
         except: >-
           A constraint on callers that a public function can't check itself. Ask for it to be
-          shorter, not gone, and leave it alone at three lines. In thruputchain/coordinator#259,
-          the doc on follow_standalone_retention says when older blocks are still needed; it was
-          tightened to two lines and kept the constraint.
+          shorter, not gone, and leave it alone at three lines. In thruputchain/coordinator#259, the
+          doc on follow_standalone_retention says when older blocks are still needed; it was
+          tightened to two lines and kept the constraint. A one-line comment heading a multi-line
+          block and saying what that block does: in thruputchain/hogd#5290, the labels on single
+          calls in syscall_auth_config_test.cc went, and the ones introducing multi-line blocks
+          stayed.
         example: >-
           thruputchain/hogd#5182: a six-line test file header and five-line preambles on tests, each
           cut to a line or two saying what the file or test checks.
