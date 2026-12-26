@@ -385,13 +385,17 @@ passes:
           sorted above the one before, though recomputing the outbound tree and comparing its root
           already settles the set.
       - id: drain-started-async
-        languages: [cpp]
+        languages: [cpp, rust]
         rule: >-
-          Await every Async that has started before rethrowing or returning. A loop that stops at the
-          first exception destroys the rest while they run.
+          Await or finish every operation that has started before the path that abandons it: a
+          rethrow, an early return, an idle timeout, a close. A loop that stops at the first
+          exception destroys the rest while they run, and a teardown that counts only outstanding
+          replies treats a started handler as idle.
         example: >-
-          thruputchain/hogd#3156: both decode coroutines are already running, so each gets its own try
-          block and both are awaited before the first exception is rethrown.
+          thruputchain/hogd#3156: both decode coroutines are already running, so each gets its own
+          try block and both are awaited before the first exception is rethrown.
+          thruputchain/xdrs#431: idle eviction closed a connection whose fire-and-forget handler was
+          still running on the server, because the pending-request count never counted it.
       - id: buffered-work-checks-stop
         rule: >-
           Code that buffers, batches or reorders work still checks stop, cancel and poison signals
