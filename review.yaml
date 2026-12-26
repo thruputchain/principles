@@ -459,6 +459,15 @@ passes:
           and bumped free_len_; a compaction worker skips tombstoned items, so it could reset the
           loglet in between and the add landed after free_len_ was zeroed. Both move before the
           store.
+      - id: cheap-checks-before-expensive
+        rule: >-
+          Reject untrusted input with the cheap checks before the expensive ones. Check the limits
+          on a sender and the position of its message before verifying a signature or hashing a
+          payload, and consume a sender's quota only once the work has found something new.
+        example: >-
+          thruputchain/coordinator#67: the gossip basis task checked the lead before verify_basis,
+          which hashes the whole basis, but took the per-sender quota only after it; a sender
+          already at its cap for that height still cost a hash, and a zero cap hashed everything.
 
   - id: protocol
     focus: >-
