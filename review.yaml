@@ -275,7 +275,13 @@ passes:
       - id: no-boolean-flags
         rule: >-
           No boolean parameters that switch what a function does: split it into named functions or
-          take an enum. In C++, label bare true, false and nullopt arguments with /*name=*/ comments.
+          take an enum. In C++, label bare true, false and nullopt arguments with /*name=*/
+          comments.
+        except: >-
+          A boolean the code already receives from outside, such as a syscall argument or a wire
+          field. Passing it on is fine, and splitting the function only moves the branch into the
+          caller. In thruputchain/hogd#5305, the flag arrives with the syscall, so the version
+          taking it stayed.
         example: >-
           thruputchain/hogd#5182: inserts_then(2, true) became inserts_then_fails(2), and
           inserts_then(2, false) became inserts_then_returns(2).
