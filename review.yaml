@@ -367,7 +367,8 @@ passes:
           under normal operation. A state only a bug could produce gets no benign stand-in either:
           no empty success, no not-found, no default value. Delete the branch, or CHECK it
           (critical! in Rust); where the bad state arrives over an internal RPC, return the error
-          that names the caller's bug.
+          that names the caller's bug. A check already in the tree stays while the code still relies
+          on what it guards: flag a static_assert or CHECK the diff deletes and ask for it back.
         except: >-
           A state a peer, client or gateway caller can produce. Validate it at the edge and reject
           it with an error: a CHECK it can reach is a remote crash. In thruputchain/hogd#3757 a
@@ -380,7 +381,8 @@ passes:
           returned Ok(Vec::new()) for a negative block height its own comment said callers reject at
           ingress. thruputchain/hogd#5029: get_snapshot_item answered kRPCNotFound for an outbox key
           nothing ever stores, so a buggy executor looked like an empty read;
-          kExecutorInvalidBehavior says it.
+          kExecutorInvalidBehavior says it. thruputchain/hogd#5308: the static_asserts in
+          ffi_helpers.h went, though the conversions still copy those types with a plain memcpy.
       - id: validate-once
         rule: >-
           Validate once, at the boundary that owns the check. Downstream code asserts or trusts. Do
