@@ -268,10 +268,13 @@ passes:
       - id: no-sentinels
         rule: >-
           No sentinel values standing in for "none", "default" or a different condition, where an
-          optional, an overload or an enum would say it.
+          optional, an overload or an enum would say it. A collection whose callers branch on its
+          length is one of these: return a type that names the outcomes.
         example: >-
           thruputchain/hogd#5182: a test helper returned ExecResultTxRootFrameReverted when
           root_invoke failed, so a real revert and a failed invoke looked the same.
+          thruputchain/coordinator#205: a route came back as Option<Vec> and its callers branched on
+          the vector's length; Result<NavRoute, _> names the outcomes instead.
       - id: no-boolean-flags
         rule: >-
           No boolean parameters that switch what a function does: split it into named functions or
