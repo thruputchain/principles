@@ -133,18 +133,25 @@ passes:
           A test must be able to fail for a real bug. Flag a test that restates a constant or
           compares a table to the constants it is built from, one that restates what another test
           already asserts, and one that pins an implementation detail (an abort, a lock order)
-          instead of behavior. A test of an error checks the cause it is about, by its type where
-          it has one, or a short fragment of the one message it is about, not a whole chain of
-          messages that other code owns.
+          instead of behavior. Flag too a test that would still pass with a behavior the PR adds
+          taken out: name the path nothing exercises, and ask for a case that fails without it.
+          Where the PR adds the same rule to two parallel paths, each path needs its own case. A
+          test of an error checks the cause it is about, by its type where it has one, or a short
+          fragment of the one message it is about, not a whole chain of messages that other code
+          owns.
         except: >-
           A test that compares raw state as opaque bytes, without decoding it, because reading it
           through the API would change it. In thruputchain/coordinator#259, a restart test compares
-          the retention marker's bytes before and after the last restart, since opening the store
-          to ask for its floor would finish an interrupted sweep.
+          the retention marker's bytes before and after the last restart, since opening the store to
+          ask for its floor would finish an interrupted sweep.
         example: >-
-          thruputchain/coordinator#193: a second test walked an error's sources by hand and
-          restated the messages the test above it asserted, and a should_panic pinned three
-          crates' messages where the root cause's was enough.
+          thruputchain/coordinator#193: a second test walked an error's sources by hand and restated
+          the messages the test above it asserted, and a should_panic pinned three crates' messages
+          where the root cause's was enough. thruputchain/coordinator#67: the gossip admission tests
+          held the tip at one height, so every assertion still passed with the pruning of old
+          counters gone. thruputchain/coordinator#260: the per-update check budget runs in a
+          quorum-set loop and a validator-info loop, each with its own tried set, and the test
+          covered only the first.
       - id: assert-stops-the-test
         languages: [cpp]
         rule: >-
