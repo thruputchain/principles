@@ -76,7 +76,13 @@ passes:
       - id: smallest-diff
         rule: >-
           No changes outside the PR's purpose: drive-by refactors, moved code or renames inside a
-          fix. Ask for the smallest diff from main.
+          fix. That includes a change in behavior the PR's purpose does not call for: flag it and
+          ask what it is for, unless the PR already says. Ask for the smallest diff from main.
+        example: >-
+          thruputchain/coordinator#171: a routing change turned choose_tree's todo!() into None, a
+          behavior change nothing in the PR explained. thruputchain/coordinator#260: a per-update
+          check budget made the first eligible snapshot win where the newest used to, with nothing
+          saying so.
       - id: no-surface-for-tests-or-one-caller
         rule: >-
           No production surface that exists for tests, for one caller, or for no caller at all: test
