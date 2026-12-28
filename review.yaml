@@ -347,6 +347,16 @@ passes:
           as an i64, passed it to can_advance that way and wrapped it in BlockHeight::from_blocks at
           the call to retire; the height is a BlockHeight throughout, while keep stays a NonZeroU64
           count.
+      - id: errors-returned-not-thrown
+        languages: [cpp]
+        rule: >-
+          A failure a caller can handle is returned as the codebase's status type (XdrStatus,
+          HogDbStatus, std::expected), not thrown. Flag a new throw on an error path, and any
+          function left throwing beside the ones a PR converts to status returns.
+        example: >-
+          thruputchain/hogd#5342: srpc's call path returned XdrError once the PR converted it, but
+          check_max_message_size, which try_client calls first, still threw on a max message size
+          out of range.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
