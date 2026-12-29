@@ -55,13 +55,20 @@ passes:
           schedulercoord_get_tip grew three lines about which lock it reads, and went back the way
           it was.
       - id: comments-describe-the-code
+        languages: [cpp, rust, go, ts, python, shell, xdr]
         rule: >-
           Comments describe the code, not the change: no history ("previously", "no longer"), no
           references to the PR or review, no benchmark figures that will go stale, and no restating
-          a neighboring comment, or one elsewhere that already explains the same thing.
+          a neighboring comment, or one elsewhere that already explains the same thing. A comment
+          claims no more than the code does: flag one that promises a guarantee the code gives only
+          in a narrower case, and ask for the claim to be qualified.
         example: >-
           thruputchain/hogd#5182: four lines of doc on SystemCallHandler::insert_outbound_message
-          restated the OutboundQueueItem comment in item_view.h; one sentence pointing at it is enough.
+          restated the OutboundQueueItem comment in item_view.h; one sentence pointing at it is
+          enough. thruputchain/hogd#4813: the comment on the cached nomination said a lost reply
+          does not wedge a lone validator, though the default driver reads the clock again on the
+          next tick and proposes a different timepoint, which is still refused; only an identical
+          retry replays.
       - id: no-load-bearing
         rule: The word "load-bearing" is not allowed anywhere.
       - id: no-em-dashes
