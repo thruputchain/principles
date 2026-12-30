@@ -550,3 +550,16 @@ passes:
         except: >-
           A list whose comment says its order is deliberately unspecified, as StorageDeltaBatch's
           between the executor and the DB is, randomized to catch ordering bugs.
+      - id: wire-compat-compares-resolved-types
+        languages: [go, xdr]
+        rule: >-
+          A wire-compatibility check judges a change by the resolved wire layout and the accepted
+          value set of every field, not by how a type is spelled or the order types are visited.
+          Resolve inline structs and unions to their members, and compare each enum's values at
+          every field that uses it. Flag a check that lets a widened field or a widened enum
+          through, and ask for the comparison that catches it.
+        example: >-
+          thruputchain/thruput-protocol#325: swapping a reply field from a narrow enum to a wider
+          one passed the gate, since both versions reached the same enums in the same order, and
+          widening BitMap from unsigned int to unsigned hyper only raised an advisory, since the
+          inline struct's text still said BitMap.
