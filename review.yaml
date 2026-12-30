@@ -395,6 +395,16 @@ passes:
           nothing ever stores, so a buggy executor looked like an empty read;
           kExecutorInvalidBehavior says it. thruputchain/hogd#5308: the static_asserts in
           ffi_helpers.h went, though the conversions still copy those types with a plain memcpy.
+      - id: no-stateful-asserts
+        languages: [cpp, rust]
+        rule: >-
+          No stateful operation inside an assertion: assert!, assert_eq!, debug_assert! and the like
+          in Rust, assert, CHECK, DCHECK and their variants in C++. An assertion only observes, so
+          deleting it must not change what the program does, and the debug-only forms do disappear
+          from release builds. Flag an insert, erase, pop, send, commit, atomic update, ++ or any
+          other call that changes state in its arguments. Do the operation in a statement of its
+          own, then assert on the result: `let inserted = set.insert(key); assert!(inserted);`, not
+          `assert!(set.insert(key));`.
       - id: validate-once
         rule: >-
           Validate once, at the boundary that owns the check. Downstream code asserts or trusts. Do
