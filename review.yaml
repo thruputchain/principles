@@ -214,19 +214,25 @@ passes:
           No error codes or types that can't happen: no std::expected or optional return type on a
           function that never returns the unexpected or nullopt case. When a change removes the last
           error path, narrow the type. Don't widen a general helper for a case its callers cannot
-          produce. In Rust, no Result on a function or trait method that always returns Ok, no
-          error variant that nothing constructs, and no Result or Option for a case that cannot
-          happen: halt with critical! instead.
+          produce. In Rust, no Result on a function or trait method that always returns Ok, no error
+          variant that nothing constructs, and no Result or Option for a case that cannot happen:
+          halt with critical! instead. The other way round, a failure whose cause a caller reports
+          or acts on goes in the codebase's status type, not a bare std::optional that drops it.
+        except: >-
+          A failure with one cause the caller already knows, where the name says it: a lookup that
+          is either found or absent.
         example: >-
           thruputchain/hogd#5182: insert_outbound_message returned
           SystemStatus<SyscallStatus<void>>, but once its Unrecoverable branch became a CHECK no
           path returned a SystemError, so SyscallStatus<void> says it. thruputchain/hogd#5150:
           make_item_key returned std::optional<ItemKey> for wire keys with no stored item, and
           get_next_retrocausal_queue_block handled such a key; the executor never sends one, so both
-          go. thruputchain/coordinator#193: Pool::add and Pool::remove returned a Result they never
-          failed, and wait_persist, commit and list_slot declared a NotFound they never returned;
-          #194: PoolWaitUncommittedError::Disconnected, which the pool never returned, and the
-          variants built only from it.
+          go. thruputchain/hogd#5343: gen_call_xid became std::optional<uint32_t>, dropping which of
+          its failures happened; XdrStatus<uint32_t> says it. thruputchain/coordinator#193:
+          Pool::add and Pool::remove returned a Result they never failed, and wait_persist, commit
+          and list_slot declared a NotFound they never returned; #194:
+          PoolWaitUncommittedError::Disconnected, which the pool never returned, and the variants
+          built only from it.
       - id: errors-distinguish-what-callers-handle
         languages: [rust]
         rule: >-
