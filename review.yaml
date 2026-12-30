@@ -379,8 +379,11 @@ passes:
           under normal operation. A state only a bug could produce gets no benign stand-in either:
           no empty success, no not-found, no default value. Delete the branch, or CHECK it
           (critical! in Rust); where the bad state arrives over an internal RPC, return the error
-          that names the caller's bug. A check already in the tree stays while the code still relies
-          on what it guards: flag a static_assert or CHECK the diff deletes and ask for it back.
+          that names the caller's bug. Halt in one call: a log line followed by CHECK(false) or
+          assert(false) is a panic() with that message, so flag the pair and ask for the halting
+          call that carries the message. A check already in the tree stays while the code still
+          relies on what it guards: flag a static_assert or CHECK the diff deletes and ask for it
+          back.
         except: >-
           A state a peer, client or gateway caller can produce. Validate it at the edge and reject
           it with an error: a CHECK it can reach is a remote crash. In thruputchain/hogd#3757 a
@@ -393,8 +396,10 @@ passes:
           returned Ok(Vec::new()) for a negative block height its own comment said callers reject at
           ingress. thruputchain/hogd#5029: get_snapshot_item answered kRPCNotFound for an outbox key
           nothing ever stores, so a buggy executor looked like an empty read;
-          kExecutorInvalidBehavior says it. thruputchain/hogd#5308: the static_asserts in
-          ffi_helpers.h went, though the conversions still copy those types with a plain memcpy.
+          kExecutorInvalidBehavior says it. thruputchain/hogd#5455: the commit DAG's cleanup logged
+          the failed node with error() and then called CHECK(false); panic() says it in one call.
+          thruputchain/hogd#5308: the static_asserts in ffi_helpers.h went, though the conversions
+          still copy those types with a plain memcpy.
       - id: no-stateful-asserts
         languages: [cpp, rust]
         rule: >-
