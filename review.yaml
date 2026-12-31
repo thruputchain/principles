@@ -203,6 +203,17 @@ passes:
           basis_validations would still pass. #231: a merged backend test bound its losing proposal
           before the commit, dropping the case where a pruned block is still recorded at parent
           resolution. #221: the test that no height follows i64::MAX went away with no replacement.
+      - id: performance-state-is-measured
+        rule: >-
+          New state that exists only to make the code faster needs a measurement that it does. Flag
+          a counter, cache or other bookkeeping added for performance with no number behind it, and
+          ask for the comparison against the same code without it. Where the state also guards an
+          invariant, ask which invariant, so the correctness part stays and the rest goes.
+        example: >-
+          thruputchain/hogd#4810: the thread pool's incoming_, a per-queue atomic on its own cache
+          line counting workers on their way to the lock, so a wakeup could be skipped; nothing
+          measured it, and removing it cost 3% CPU or less in 24 of 25 tests, so it went along with
+          two more counters.
 
   - id: api
     model: sonnet
