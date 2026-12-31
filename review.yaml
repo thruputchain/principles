@@ -359,6 +359,15 @@ passes:
           as an i64, passed it to can_advance that way and wrapped it in BlockHeight::from_blocks at
           the call to retire; the height is a BlockHeight throughout, while keep stays a NonZeroU64
           count.
+      - id: unique-ownership-by-default
+        languages: [cpp]
+        rule: >-
+          An owned heap object is held by std::unique_ptr, or as a plain member. std::shared_ptr is
+          only for a value two owners really keep alive independently. Flag a new shared_ptr and ask
+          who the second owner is.
+        example: >-
+          thruputchain/hogd#5252: "why is that shared_ptr and not unique_ptr?" on a newly stored
+          object with one owner.
 
   - id: hazards
     focus: Code that is undefined, unsafe or wasteful.
