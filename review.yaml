@@ -118,8 +118,16 @@ passes:
           and ItemViewType that holds one uint32_t.
       - id: no-special-cases-in-shared-paths
         rule: >-
-          No special cases in shared paths: a branch for one syscall, caller or test in generic code,
-          or a workaround for a problem that lives elsewhere.
+          No special cases in shared paths: a branch for one syscall, caller or test in generic
+          code. No workarounds either. When a change patches where a problem shows up, a call site,
+          a test, or production code bent so a test passes, and the cause sits elsewhere, in an API
+          that lets the misuse compile or in a wrong parameter, flag it. Ask what the actual problem
+          is, and ask for the fix at its source.
+        example: >-
+          thruputchain/hogd#5328: a misuse was corrected at the call site, though the API let it
+          compile; the API is what to fix. thruputchain/hogd#5304: complexity added on top of a
+          parameter problem nobody had diagnosed. thruputchain/hogd#5473: the code changed to get a
+          test green, where the test was what was wrong.
       - id: define-once
         rule: >-
           The same constant, bound or helper is defined once. That includes a test that redefines a
